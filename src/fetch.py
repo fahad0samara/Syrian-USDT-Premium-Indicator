@@ -215,8 +215,8 @@ def summarize_side(prices_raw, payment_counts, direction, official_mid,
         "min_filtered_syp": accepted[0] if accepted else None,
         "max_filtered_syp": accepted[-1] if accepted else None,
         "best_price_syp_labelled": (accepted[0] if direction == "user_buy" else accepted[-1]) if accepted else None,
-        "premium_pct": round_half_up(premium_pct(med_best, official_mid)) if (med_best is not None and headline_ok) else None,
-        "premium_median_all_pct": round_half_up(premium_pct(med_all, official_mid)) if med_all is not None else None,
+        "premium_pct": round_half_up(premium_pct(med_best, official_mid), 4) if (med_best is not None and headline_ok) else None,
+        "premium_median_all_pct": round_half_up(premium_pct(med_all, official_mid), 4) if med_all is not None else None,
         "payment_method_offer_counts": dict(counts.most_common()),
         "payment_method_median_syp": method_medians,
         "filtered_prices_syp_sorted": accepted,
@@ -363,7 +363,7 @@ def fetch_snapshot(now=None):
         "user_sell": user_sell,
         # الفارق من الوسيطين غير المقرَّبين، كالعلاوة تماماً
         "spread_pct_of_sell_median": (
-            round_half_up(spread_pct(buy_med_unrounded, sell_med_unrounded))
+            round_half_up(spread_pct(buy_med_unrounded, sell_med_unrounded), 4)
             if buy_med_unrounded is not None and sell_med_unrounded is not None
             else None
         ),

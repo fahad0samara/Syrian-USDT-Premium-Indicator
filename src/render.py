@@ -8,6 +8,7 @@
 """
 import csv
 import html
+from decimal import Decimal, ROUND_HALF_UP
 import json
 import math
 import os
@@ -24,13 +25,16 @@ SELL_COLOR = "#C2410C"  # بيع المستخدم في كل الصفحة
 def fmt(x, dec=2):
     if x is None or x == "":
         return "—"
-    return f"{float(x):,.{dec}f}"
+    q = Decimal(1).scaleb(-dec)
+    return f"{Decimal(str(x)).quantize(q, rounding=ROUND_HALF_UP):,.{dec}f}"
 
 
 def fmt_pct(x, dec=1):
     if x is None or x == "":
         return "—"
-    return f'<bdi dir="ltr">{float(x):+.{dec}f}%</bdi>'
+    q = Decimal(1).scaleb(-dec)
+    v = Decimal(str(x)).quantize(q, rounding=ROUND_HALF_UP)
+    return f'<bdi dir="ltr">{v:+.{dec}f}%</bdi>'
 
 
 def ar_date(iso_date):
@@ -331,8 +335,8 @@ def main():
           <p>تعذّر إصدار علاوة يُعتدّ بها في هذه اللقطة. السبب الموثّق: <span dir="ltr">{reason}</span>.
           غياب الرقم لا يعني ثبات العلاوة ولا تطابقها مع السعر الرسمي، ولن نعرض رقماً قديماً على أنه اليوم.</p>
           {cap_note}
-          <p class="coverage">لقطاتنا المنشورة: {n_points}، بدأت {first_date}. التحديث التالي غير مجدول بعد؛
-          لا وتيرة رصد ملتزمة، واللقطات تُضاف يدوياً وتجريبياً حتى يُفعَّل التحديث الدوري.
+          <p class="coverage">لقطاتنا المنشورة: {n_points}، بدأت {first_date}. التحديث مجدول كل 6 ساعات عبر GitHub Actions،
+          لكن GitHub قد يؤخر الجدولة أو يسقطها؛ وقت آخر لقطة أعلاه هو المرجع، وغياب نقطة فجوة رصد لا غياب سوق.
           تنزيل البيانات: <a href="data/series.csv">سلسلة اللقطات بصيغة CSV</a> ·
           <a href="data/latest.json">أحدث لقطة بصيغة JSON</a> ·
           <a href="docs/methodology.md">المنهجية الكاملة</a></p>
@@ -346,7 +350,7 @@ def main():
         conf_note = ""
         if snap["status"] == "low_confidence":
             conf_note = (f'<p class="warn">عيّنة صغيرة: الرقم الرئيسي من أفضل 10 عروض من أصل '
-                         f'{buy["n_filtered"]} عرضاً مفلتراً لكل جهة، دون حدّنا للثقة العادية (20 مفلترة)، '
+                         f'{buy["n_filtered"]} عرضاً مفلتراً شراءً و{sell["n_filtered"]} بيعاً، دون حدّنا للثقة العادية (20 مفلترة)، '
                          f'والعروض قد تتكرر لمعلن واحد. لا مجال ثقة إحصائي محسوب؛ الرقم يُقرأ بحذر.</p>')
         # حساسية المقام: العلاوة مقابل سعر مبيع المصرف وحده
         sens_buy = (buy["median_best10_syp"] - off["sell_syp_per_usd"]) / off["sell_syp_per_usd"] * 100
@@ -380,7 +384,7 @@ def main():
           ليست الموقع الحكومي الرسمي»؛ الرقم مؤكد من مصدرين ثانويين موثّقين في المنهجية.
           المقام متوسط شراء المصرف ومبيعه؛ مقابل سعر مبيع المصرف وحده ({fmt(off['sell_syp_per_usd'])})
           تصبح العلاوتان {fmt_pct(sens_buy)} و{fmt_pct(sens_sell)}.</p>
-          <p class="coverage">لقطاتنا: {n_points} حتى الآن، بدأت {first_date}. التحديث التالي غير مجدول بعد.
+          <p class="coverage">لقطاتنا: {n_points} حتى الآن، بدأت {first_date}. التحديث مجدول كل 6 ساعات عبر GitHub Actions وقد يتأخر أو يسقط؛ وقت آخر لقطة هو المرجع.
           تنزيل البيانات: <a href="data/series.csv">سلسلة اللقطات بصيغة CSV</a> ·
           <a href="data/latest.json">أحدث لقطة بصيغة JSON</a> ·
           <a href="docs/methodology.md">المنهجية الكاملة</a></p>
@@ -436,7 +440,7 @@ def main():
           وأعلى سعر للبيع {fmt(sell['best_price_syp_labelled'])}؛ هذه أسعار طرفية، لا السعر المعتاد.
           الوحدة ليرة جديدة لكل USDT، والمدى الظاهر من {fmt(min(buy['min_filtered_syp'], sell['min_filtered_syp']))}
           إلى {fmt(max(buy['max_filtered_syp'], sell['max_filtered_syp']))}، والمصدر عروض Binance P2P العامة،
-          والتحديث التالي غير مجدول بعد.{' هذه اللقطة مقصوصة بسقف التصفح في جهة ' + ' وجهة '.join(capped_side_labels(snap)) + '، فالنقاط هي العروض المجلوبة فقط لا كل المفلترة.' if capped_side_labels(snap) else ''}</p>
+          والتحديث مجدول كل 6 ساعات وقد يتأخر أو يسقط.{' هذه اللقطة مقصوصة بسقف التصفح في جهة ' + ' وجهة '.join(capped_side_labels(snap)) + '، فالنقاط هي العروض المجلوبة فقط لا كل المفلترة.' if capped_side_labels(snap) else ''}</p>
           {full_table}
         </section>"""
 
@@ -508,7 +512,7 @@ def main():
         filter_usdt = 15000 / buy["median_best10_syp"]
         spread_txt = (f"<p>في هذه اللقطة الفارق بين وسيط الشراء ووسيط البيع يعادل "
                       f"<b dir=\"ltr\">{fmt(snap['spread_pct_of_sell_median'], 1)}%</b> من وسيط البيع، "
-                      f"وهو غير فرق العلاوتين ({pp:.1f} نقطة مئوية). وفلتر 15,000 ليرة يعادل نحو "
+                      f"وهو غير فرق العلاوتين ({fmt(pp, 1)} نقطة مئوية). وفلتر 15,000 ليرة يعادل نحو "
                       f"{filter_usdt:.0f} USDT بوسيط شراء هذه اللقطة.</p>")
     explain_section = f"""
         <section>
@@ -547,8 +551,8 @@ def main():
     else:
         series_chart = ""
         series_note = "لا لقطات منشورة بعد؛ لا خطّ اتجاه ولا حديث عن ارتفاع أو انخفاض."
-    series_note += (" لا وتيرة رصد ملتزمة بعد؛ اللقطات تُضاف يدوياً وتجريبياً حتى يُفعَّل التحديث "
-                    "الدوري، فغياب نقطة لا يعني غياب سوق.")
+    series_note += (" التحديث مجدول كل 6 ساعات عبر GitHub Actions، لكن الجدولة قد تتأخر أو تسقط؛ "
+                    "فغياب نقطة فجوة رصد لا يعني غياب سوق.")
 
     rows_html = ""
     for r in reversed(series[-14:]):
@@ -742,7 +746,7 @@ footer{{border-top:2px solid var(--ink);margin-top:34px;padding-top:16px;
     <tr><td>متى نثق بالرقم</td><td>20 عرضاً مفلتراً فأكثر لكل جهة لثقة عادية، و10–19 عيّنة صغيرة موسومة، وأقل من 10 لا رقم رئيسياً بل فجوة موثّقة؛ ولا مجال ثقة إحصائي محسوب.</td></tr>
     <tr><td>ما يُحفظ</td><td>لا أسماء معلنين ولا أرقام إعلانات ولا ملف خام من المنصة؛ لكن قائمة أسعار العروض المفلترة مرتّبة محفوظة في ملف أحدث لقطة لرسم التوزيع، فيمكن إعادة حساب الوسائط والعلاوات منها، ولا يمكن إعادة بناء التصفية من عروض ما قبل الفلتر.</td></tr>
     <tr><td>سقف التصفح</td><td>حتى 100 عرض مفلتر لكل جهة (5 صفحات × 20)؛ أي لقطة تبلغ السقف تُوسم مقصوصة ولا تُقدَّم كاملة.</td></tr>
-    <tr><td>وتيرة الرصد</td><td>لا وتيرة ملتزمة بعد؛ اللقطات يدوية وتجريبية حتى يُفعَّل التحديث الدوري، وغياب نقطة لا يعني غياب سوق.</td></tr>
+    <tr><td>وتيرة الرصد</td><td>مجدولة كل 6 ساعات عبر GitHub Actions؛ الجدولة قد تتأخر أو تسقط، وفشل السحب يكتب فجوة موثقة، وغياب نقطة لا يعني غياب سوق.</td></tr>
   </table>
   <p class="caption">صفحة المصرف المسحوبة تحمل شريط «نسخة تجريبية — ليست الموقع الحكومي الرسمي»؛
   الرقم مؤكد من مصدرين ثانويين موثّقين في <a href="docs/methodology.md">المنهجية الكاملة</a>،

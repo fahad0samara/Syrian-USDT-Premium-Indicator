@@ -31,7 +31,7 @@ python3 -m unittest discover -s tests -v   # اختبارات بلا شبكة
   بسلسلتنا).
 - `docs/methodology.md` — المنهجية والحدود والترخيص.
 - `docs/workflows/refresh.yml` — تحديث دوري مجاني عبر GitHub Actions؛
-  لا يعمل إلا إذا نُسخ إلى `.github/workflows/` بقرار صاحب المشروع.
+  النسخة الحيّة مفعّلة في `.github/workflows/refresh.yml` بقرار صاحب المشروع.
 - `LICENSE` — رخصة MIT للكود فقط.
 - `DATA_LICENSE.md` — البيانات: لا ندّعي حقاً في قيم عروض Binance
   المشتقة ولا نمنح رخصة عليها؛ وسياق P2PStat برخصة CC BY 4.0 من أصحابه.

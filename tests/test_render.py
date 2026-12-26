@@ -54,7 +54,10 @@ class TestLineChartAxis(unittest.TestCase):
 class TestFinalCheckItems1To4(unittest.TestCase):
     def test_page_cap_warning_only_when_reached(self):
         snap = load_snap()
-        self.assertEqual(render.page_cap_note(snap), "")  # 16 من 16، لا سقف
+        uncapped = copy.deepcopy(snap)
+        uncapped["user_buy"]["page_cap_reached"] = False
+        uncapped["user_sell"]["page_cap_reached"] = False
+        self.assertEqual(render.page_cap_note(uncapped), "")
         capped = copy.deepcopy(snap)
         capped["user_buy"]["page_cap_reached"] = True
         capped["user_buy"]["n_filtered"] = 100
@@ -66,8 +69,12 @@ class TestFinalCheckItems1To4(unittest.TestCase):
         self.assertNotIn("بيع المستخدم (", note)
 
     def test_trade_type_note_conditional(self):
+        # مستقل عن اللقطة الحالية: غياب الرمز يطبع الملاحظة، وحضوره يخفيها.
         snap = load_snap()
-        self.assertIn("لا تحفظ رمز اتجاه الطلب", render.trade_type_note(snap))
+        without = copy.deepcopy(snap)
+        without["user_buy"].pop("binance_trade_type", None)
+        without["user_sell"].pop("binance_trade_type", None)
+        self.assertIn("لا تحفظ رمز", render.trade_type_note(without))
         with_type = copy.deepcopy(snap)
         with_type["user_buy"]["binance_trade_type"] = "BUY"
         with_type["user_sell"]["binance_trade_type"] = "SELL"
@@ -76,10 +83,18 @@ class TestFinalCheckItems1To4(unittest.TestCase):
     def test_quote_parenthetical_sham_reference_explicit(self):
         snap = load_snap()
         text = render.quote_parenthetical(snap["user_buy"], snap["status"], "اليوم")
+        buy = snap["user_buy"]
+        sham = buy["payment_method_offer_counts"].get("ShamCash", 0)
         self.assertTrue(text.startswith(
-            "أفضل 10 من 16 عرضاً مفلتراً من أصل 40 قبل الفلتر؛ "
-            "من الـ16 المفلترة 15 تقبل شام كاش، عيّنة صغيرة"), text)
-        self.assertNotIn("منها 15", text)
+            f"أفضل 10 من {buy['n_filtered']} عرضاً مفلتراً من أصل "
+            f"{buy['n_unfiltered_total']} قبل الفلتر؛ "
+            f"من الـ{buy['n_filtered']} المفلترة {sham} تقبل شام كاش"), text)
+        self.assertNotIn(f"منها {sham}", text)
+
+    def test_fmt_pct_half_up_no_double_rounding(self):
+        self.assertIn("+3.1%", render.fmt_pct(3.052))
+        self.assertIn("+3.1%", render.fmt_pct("3.05"))
+        self.assertEqual(render.fmt(2.4458, 1), "2.4")
 
     def test_bulletin_age_two_days(self):
         self.assertEqual(render.bulletin_age_text(2), "قبل الرصد بيومين")

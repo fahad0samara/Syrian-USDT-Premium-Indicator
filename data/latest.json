@@ -36,8 +36,8 @@
     "min_filtered_syp": 141.47,
     "max_filtered_syp": 157.0,
     "best_price_syp_labelled": 141.47,
-    "premium_pct": 5.57,
-    "premium_median_all_pct": 7.81,
+    "premium_pct": 5.5725,
+    "premium_median_all_pct": 7.8067,
     "payment_method_offer_counts": {
       "ShamCash": 18,
       "WesternUnion": 1
@@ -84,8 +84,8 @@
     "min_filtered_syp": 130.7,
     "max_filtered_syp": 140.4,
     "best_price_syp_labelled": 140.4,
-    "premium_pct": 3.05,
-    "premium_median_all_pct": 1.21,
+    "premium_pct": 3.052,
+    "premium_median_all_pct": 1.2082,
     "payment_method_offer_counts": {
       "ShamCash": 17,
       "BANK": 1,
@@ -122,6 +122,6 @@
     "n_unfiltered_total": 30,
     "page_cap_reached": false
   },
-  "spread_pct_of_sell_median": 2.45,
+  "spread_pct_of_sell_median": 2.4458,
   "error": null
 }
