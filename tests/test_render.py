@@ -223,5 +223,17 @@ class TestLineChartLabels(unittest.TestCase):
             self.assertIn('direction="ltr"', svg)
 
 
+class TestLinkTouchTarget(unittest.TestCase):
+    def test_links_at_least_44px_tall_regardless_of_font(self):
+        # تدقيق impeccable قاس روابط المصادر/التنزيل 37px بمقاييس خط
+        # احتياطي؛ الحشو وحده لا يضمن 44، فالضمان min-height صريح.
+        with open(os.path.join(ROOT, "src/render.py"), encoding="utf-8") as f:
+            src = f.read()
+        rule = re.search(r"a\{\{color:var\(--link\);([^}]*)\}\}", src)
+        self.assertIsNotNone(rule)
+        self.assertIn("display:inline-block", rule.group(1))
+        self.assertIn("min-height:44px", rule.group(1))
+
+
 if __name__ == "__main__":
     unittest.main()

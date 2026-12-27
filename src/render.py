@@ -753,7 +753,10 @@ section.headline{{border-top:none;margin-top:8px}}
 h2{{font-size:24px;line-height:1.5;margin:0 0 12px;font-weight:600}}
 h3{{font-size:18px;margin:22px 0 6px;font-weight:600}}
 p{{margin:0 0 14px}}
-a{{color:var(--link);padding-block:8px}}
+/* هدف لمس لا يقل عن 44px مهما كانت مقاييس الخط الاحتياطي؛ الهامش السالب
+   يعوّض الارتفاع فلا تتسع الأسطر (44-24=20 أدنى من ارتفاع السطر) */
+a{{color:var(--link);display:inline-block;min-height:44px;padding-block:8px;
+ margin-block:-12px}}
 :focus-visible{{outline:3px solid var(--link);outline-offset:2px}}
 .strip{{display:grid;grid-template-columns:1.25fr 1.12fr 0.95fr;gap:0}}
 .strip>div{{padding:6px 22px 6px 0}}
