@@ -23,7 +23,8 @@ section.headline{border-top:none;margin-top:8px}
 h2{font-size:24px;line-height:1.5;margin:0 0 12px;font-weight:600}
 h3{font-size:18px;margin:22px 0 6px;font-weight:600}
 p{margin:0 0 14px}
-a{color:var(--link)}
+a{color:var(--link);padding-block:8px}
+:focus-visible{outline:3px solid var(--link);outline-offset:2px}
 .strip{display:grid;grid-template-columns:1.25fr 1.12fr 0.95fr;gap:0}
 .strip>div{padding:6px 22px 6px 0}
 .strip>div+div{border-inline-start:1px solid var(--line);padding-inline-start:22px}
@@ -33,6 +34,9 @@ a{color:var(--link)}
 .premium-2{font-size:38px;line-height:1.25;font-weight:600;color:var(--sell);margin:0;
  text-align:right;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
 .premium-2.neutral{color:var(--muted)}
+.premium-row{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.offers-count{color:var(--muted);font-size:14.5px;margin:0;white-space:nowrap}
+.early-banner{margin:0 0 16px;font-size:15.5px}
 .strip-sub{color:var(--muted);font-size:14.5px;line-height:1.7;margin:4px 0 0}
 .strip-sub b{unicode-bidi:isolate}
 .when{margin-top:18px;font-size:15.5px}
@@ -73,6 +77,7 @@ footer{border-top:2px solid var(--ink);margin-top:34px;padding-top:16px;
    padding:2px 0 12px;margin-bottom:4px}
  .headline .when{grid-column:1/-1;order:2;margin:10px 0 8px}
  .headline .warn{grid-column:1/-1;order:3;margin:0 0 14px}
+ .headline .early-banner{order:0;margin:0 0 14px}
  .strip-sell{order:4;padding:2px 0 6px}
  .strip-official{order:5;border-inline-start:1px solid var(--line);
    padding:2px 0 6px;padding-inline-start:18px}
@@ -108,18 +113,19 @@ footer{border-top:2px solid var(--ink);margin-top:34px;padding-top:16px;
 
 
         <section class="headline">
+          <p class="warn early-banner">ما زلنا في أول الطريق: لدينا 4 لقطات فقط منذ 25 كانون الأول 2026. هذا لا يكفي لقراءة اتجاه، لا صعوداً ولا هبوطاً، ونحتاج أسابيع من التجميع قبل أن يصبح للحركة معنى. كل لقطة وصف للحظتها، والعروض فيها معلنة لا صفقات منفّذة.</p>
           <div class="strip">
             <div class="strip-main">
               <p class="kicker">علاوة شراء المستخدم لـ USDT المعلنة على Binance</p>
-              <p class="premium" dir="ltr"><bdi dir="ltr">+7.6%</bdi></p>
-              <p class="strip-sub">وسيط أفضل 10 عروض: <b dir="ltr">144.75</b> ليرة جديدة لكل USDT<br>
-              (أفضل 10 من أصل 18 عرضاً مفلتراً بمبلغ 15,000 ليرة)</p>
+              <div class="premium-row"><p class="premium" dir="ltr"><bdi dir="ltr">+7.6%</bdi></p><p class="offers-count">أفضل 10 من 18 عرضاً مفلتراً</p></div>
+              <p class="strip-sub">وسيط أفضل 10 عروض (أرخصها شراءً للمستخدم): <b dir="ltr">144.75</b> ليرة جديدة لكل USDT<br>
+              (عروض تقبل طلباً بـ15,000 ليرة)</p>
             </div>
             <div class="strip-side strip-sell">
               <p class="kicker">علاوة بيع المستخدم لـ USDT المعلنة على Binance</p>
-              <p class="premium-2" dir="ltr"><bdi dir="ltr">+5.6%</bdi></p>
-              <p class="strip-sub">وسيط أفضل 10 عروض: <b dir="ltr">142.04</b> ليرة جديدة<br>
-              (أفضل 10 من أصل 20 عرضاً مفلتراً بمبلغ 15,000 ليرة)</p>
+              <div class="premium-row"><p class="premium-2" dir="ltr"><bdi dir="ltr">+5.6%</bdi></p><p class="offers-count">أفضل 10 من 20 عرضاً مفلتراً</p></div>
+              <p class="strip-sub">وسيط أفضل 10 عروض (أعلاها بيعاً للمستخدم): <b dir="ltr">142.04</b> ليرة جديدة<br>
+              (عروض تقبل طلباً بـ15,000 ليرة)</p>
             </div>
             <div class="strip-side strip-official">
               <p class="kicker">السعر الرسمي المرجعي</p>
@@ -129,10 +135,10 @@ footer{border-top:2px solid var(--ink);margin-top:34px;padding-top:16px;
             </div>
           </div>
           <p class="when">بدأ الرصد 26 كانون الأول 2026، الساعة 23:43 بتوقيت بيروت (21:43 بتوقيت غرينتش UTC)، وسُحبت الجهتان تباعاً خلال اللقطة نفسها.</p>
-          <p class="warn">عيّنة صغيرة: الرقم الرئيسي من أفضل 10 عروض من أصل 18 عرضاً مفلتراً شراءً و20 بيعاً، دون حدّنا للثقة العادية (20 مفلترة)، والعروض قد تتكرر لمعلن واحد. لا مجال ثقة إحصائي محسوب؛ الرقم يُقرأ بحذر.</p>
+          <p class="warn">عيّنة صغيرة: الرقم الرئيسي من أفضل 10 عروض من أصل 18 عرضاً مفلتراً شراءً و20 بيعاً، وجهة الشراء دون حدّنا للثقة العادية (20 مفلترة)، والعروض قد تتكرر لمعلن واحد. لا مجال ثقة إحصائي محسوب؛ الرقم يُقرأ بحذر.</p>
           
           <p class="official-note">النشرة قبل الرصد بـ3 أيام، وصفحة المصرف المسحوبة موسومة بأنها «نسخة تجريبية —
-          ليست الموقع الحكومي الرسمي»؛ الرقم مؤكد من مصدرين ثانويين موثّقين في المنهجية.
+          ليست الموقع الحكومي الرسمي»؛ والرقم نفسه منقول أيضاً عن مصدرين ثانويين (<a href="https://sp-today.com/news/syria-central-bank-raises-official-dollar-rate-134-nov-2026">SP Today</a> و<a href="https://www.economics360.net/article.php?id=1718">الاقتصاد 360</a>)، واستقلالهما غير مثبت، فاتفاقهما ليس تأكيداً مستقلاً.
           المقام متوسط شراء المصرف ومبيعه؛ مقابل سعر مبيع المصرف وحده (135.00)
           تصبح العلاوتان <bdi dir="ltr">+7.2%</bdi> و<bdi dir="ltr">+5.2%</bdi>.</p>
           <p class="coverage">لقطاتنا: 4 حتى الآن، بدأت 25 كانون الأول 2026. التحديث مجدول كل 6 ساعات عبر GitHub Actions وقد يتأخر أو يسقط؛ وقت آخر لقطة هو المرجع.
@@ -160,7 +166,7 @@ footer{border-top:2px solid var(--ink);margin-top:34px;padding-top:16px;
           <div class="table-wrap">
           <table class="full-snap">
             <caption>اللقطة كاملة بالأرقام، لا الرقم الرئيسي وحده (الليرة جديدة لكل USDT)</caption>
-            <thead><tr><th></th><th>شراء المستخدم</th><th>بيع المستخدم</th></tr></thead>
+            <thead><tr><th scope="col"></th><th scope="col">شراء المستخدم</th><th scope="col">بيع المستخدم</th></tr></thead>
             <tbody>
             <tr><td>عروض قبل فلتر المبلغ</td><td dir='ltr'>44</td><td dir='ltr'>34</td></tr>
             <tr><td>عروض بعد الفلتر (تقبل 15,000 ليرة)</td><td dir='ltr'>18 (41%)</td><td dir='ltr'>20 (59%)</td></tr>
@@ -195,14 +201,14 @@ footer{border-top:2px solid var(--ink);margin-top:34px;padding-top:16px;
           <div class="two-col">
             <div>
             <table class="pay"><caption>عروض شراء المستخدم المفلترة</caption>
-            <thead><tr><th>طريقة الدفع</th><th>عروض</th><th>وسيط أسعارها</th></tr></thead>
-            <tbody><tr><td>شام كاش</td><td dir='ltr' class='num-col'>17</td><td dir='ltr'>146.00</td></tr><tr><td>تحويل مصرفي</td><td dir='ltr' class='num-col'>1</td><td dir='ltr'>149.99</td></tr><tr><td>ويسترن يونيون</td><td dir='ltr' class='num-col'>1</td><td dir='ltr'>154.33</td></tr></tbody></table>
+            <thead><tr><th scope="col">طريقة الدفع</th><th scope="col">عروض</th><th scope="col">وسيط أسعارها</th></tr></thead>
+            <tbody><tr><td>تحويل مصرفي</td><td dir='ltr' class='num-col'>1</td><td dir='ltr'>149.99</td></tr><tr><td>شام كاش</td><td dir='ltr' class='num-col'>17</td><td dir='ltr'>146.00</td></tr><tr><td>ويسترن يونيون</td><td dir='ltr' class='num-col'>1</td><td dir='ltr'>154.33</td></tr></tbody></table>
             <p class="caption">المجموع 19 أكبر من 18 لأن العرض الواحد قد يقبل أكثر من طريقة.</p>
             </div>
             <div>
             <table class="pay"><caption>عروض بيع المستخدم المفلترة</caption>
-            <thead><tr><th>طريقة الدفع</th><th>عروض</th><th>وسيط أسعارها</th></tr></thead>
-            <tbody><tr><td>شام كاش</td><td dir='ltr' class='num-col'>20</td><td dir='ltr'>139.55</td></tr><tr><td>تحويل مصرفي</td><td dir='ltr' class='num-col'>2</td><td dir='ltr'>138.51</td></tr><tr><td>مصرف محدد تختاره أنت</td><td dir='ltr' class='num-col'>1</td><td dir='ltr'>140.00</td></tr></tbody></table>
+            <thead><tr><th scope="col">طريقة الدفع</th><th scope="col">عروض</th><th scope="col">وسيط أسعارها</th></tr></thead>
+            <tbody><tr><td>تحويل مصرفي</td><td dir='ltr' class='num-col'>2</td><td dir='ltr'>138.51</td></tr><tr><td>شام كاش</td><td dir='ltr' class='num-col'>20</td><td dir='ltr'>139.55</td></tr><tr><td>مصرف محدد تختاره أنت</td><td dir='ltr' class='num-col'>1</td><td dir='ltr'>140.00</td></tr></tbody></table>
             <p class="caption">المجموع 23 أكبر من 20 لأن العرض الواحد قد يقبل أكثر من طريقة.</p>
             </div>
           </div>
@@ -210,7 +216,7 @@ footer{border-top:2px solid var(--ink);margin-top:34px;padding-top:16px;
           <div class="table-wrap">
           <table class="convert">
             <caption>100 USDT عند وسيطَي هذه اللقطة، حسابياً فقط</caption>
-            <thead><tr><th></th><th>ليرة جديدة</th></tr></thead>
+            <thead><tr><th scope="col"></th><th scope="col">ليرة جديدة</th></tr></thead>
             <tbody>
             <tr><td>شراءً عند وسيط أفضل 10 (144.75)</td><td dir="ltr">14,475</td></tr>
             <tr><td>بيعاً عند وسيط أفضل 10 (142.04)</td><td dir="ltr">14,204</td></tr>
@@ -225,13 +231,13 @@ footer{border-top:2px solid var(--ink);margin-top:34px;padding-top:16px;
 
         <section>
           <h2>4. لقطاتنا حتى الآن</h2>
-          <p>4 لقطات منشورة حتى الآن. الخط ينقطع عند أي صف فجوة رصد أو عيّنة غير كافية في السلسلة، ولا يُوصل فوقه. التحديث مجدول كل 6 ساعات عبر GitHub Actions، لكن الجدولة قد تتأخر أو تسقط؛ فغياب نقطة فجوة رصد لا يعني غياب سوق.</p>
-          <div class="chart-wrap"><svg class="chart-desktop" viewBox="0 0 860 260" role="img" aria-label="علاوتا شراء المستخدم وبيعه عبر الزمن" dir="ltr"><line x1="44" y1="218.0" x2="796" y2="218.0" stroke="#E8E6DF"/><text x="37" y="222.0" text-anchor="end" class="axis">0%</text><line x1="44" y1="117.0" x2="796" y2="117.0" stroke="#E8E6DF"/><text x="37" y="121.0" text-anchor="end" class="axis">5%</text><line x1="44" y1="16.0" x2="796" y2="16.0" stroke="#E8E6DF"/><text x="37" y="20.0" text-anchor="end" class="axis">10%</text><line x1="44" y1="218.0" x2="796" y2="218.0" stroke="#8A94A6" stroke-width="1.2"/><polyline points="44.0,38.4 271.3,105.4 624.6,99.7 796.0,64.1" fill="none" stroke="#2563EB" stroke-width="2.2"/><circle cx="44.0" cy="38.4" r="4.5" fill="#2563EB"><title>علاوة شراء المستخدم — 25 كانون الأول 2026: +8.9%</title></circle><circle cx="271.3" cy="105.4" r="4.5" fill="#2563EB"><title>علاوة شراء المستخدم — 25 كانون الأول 2026: +5.6%</title></circle><circle cx="624.6" cy="99.7" r="4.5" fill="#2563EB"><title>علاوة شراء المستخدم — 26 كانون الأول 2026: +5.9%</title></circle><circle cx="796.0" cy="64.1" r="4.5" fill="#2563EB"><title>علاوة شراء المستخدم — 26 كانون الأول 2026: +7.6%</title></circle><text x="806.0" y="69.1" class="axis-strong" style="fill:#2563EB">+7.6%</text><polyline points="44.0,117.2 271.3,156.3 624.6,122.9 796.0,104.8" fill="none" stroke="#C2410C" stroke-width="2.2"/><circle cx="44.0" cy="117.2" r="4.5" fill="#C2410C"><title>علاوة بيع المستخدم — 25 كانون الأول 2026: +5.0%</title></circle><circle cx="271.3" cy="156.3" r="4.5" fill="#C2410C"><title>علاوة بيع المستخدم — 25 كانون الأول 2026: +3.1%</title></circle><circle cx="624.6" cy="122.9" r="4.5" fill="#C2410C"><title>علاوة بيع المستخدم — 26 كانون الأول 2026: +4.7%</title></circle><circle cx="796.0" cy="104.8" r="4.5" fill="#C2410C"><title>علاوة بيع المستخدم — 26 كانون الأول 2026: +5.6%</title></circle><text x="806.0" y="109.8" class="axis-strong" style="fill:#C2410C">+5.6%</text><text x="84.0" y="248" text-anchor="middle" class="axis">2026-12-25</text><text x="624.6" y="248" text-anchor="middle" class="axis">2026-12-26</text><text x="756.0" y="248" text-anchor="middle" class="axis">2026-12-26</text></svg><svg class="chart-mobile" viewBox="0 0 420 250" role="img" aria-label="علاوتا شراء المستخدم وبيعه عبر الزمن" dir="ltr"><line x1="44" y1="208.0" x2="356" y2="208.0" stroke="#E8E6DF"/><text x="37" y="212.0" text-anchor="end" class="axis">0%</text><line x1="44" y1="112.0" x2="356" y2="112.0" stroke="#E8E6DF"/><text x="37" y="116.0" text-anchor="end" class="axis">5%</text><line x1="44" y1="16.0" x2="356" y2="16.0" stroke="#E8E6DF"/><text x="37" y="20.0" text-anchor="end" class="axis">10%</text><line x1="44" y1="208.0" x2="356" y2="208.0" stroke="#8A94A6" stroke-width="1.2"/><polyline points="44.0,37.3 138.3,101.0 284.9,95.6 356.0,61.7" fill="none" stroke="#2563EB" stroke-width="2.2"/><circle cx="44.0" cy="37.3" r="4.5" fill="#2563EB"><title>علاوة شراء المستخدم — 25 كانون الأول 2026: +8.9%</title></circle><circle cx="138.3" cy="101.0" r="4.5" fill="#2563EB"><title>علاوة شراء المستخدم — 25 كانون الأول 2026: +5.6%</title></circle><circle cx="284.9" cy="95.6" r="4.5" fill="#2563EB"><title>علاوة شراء المستخدم — 26 كانون الأول 2026: +5.9%</title></circle><circle cx="356.0" cy="61.7" r="4.5" fill="#2563EB"><title>علاوة شراء المستخدم — 26 كانون الأول 2026: +7.6%</title></circle><text x="366.0" y="66.7" class="axis-strong" style="fill:#2563EB">+7.6%</text><polyline points="44.0,112.2 138.3,149.4 284.9,117.6 356.0,100.4" fill="none" stroke="#C2410C" stroke-width="2.2"/><circle cx="44.0" cy="112.2" r="4.5" fill="#C2410C"><title>علاوة بيع المستخدم — 25 كانون الأول 2026: +5.0%</title></circle><circle cx="138.3" cy="149.4" r="4.5" fill="#C2410C"><title>علاوة بيع المستخدم — 25 كانون الأول 2026: +3.1%</title></circle><circle cx="284.9" cy="117.6" r="4.5" fill="#C2410C"><title>علاوة بيع المستخدم — 26 كانون الأول 2026: +4.7%</title></circle><circle cx="356.0" cy="100.4" r="4.5" fill="#C2410C"><title>علاوة بيع المستخدم — 26 كانون الأول 2026: +5.6%</title></circle><text x="366.0" y="105.4" class="axis-strong" style="fill:#C2410C">+5.6%</text><text x="84.0" y="238" text-anchor="middle" class="axis">2026-12-25</text><text x="284.9" y="238" text-anchor="middle" class="axis">2026-12-26</text><text x="316.0" y="238" text-anchor="middle" class="axis">2026-12-26</text></svg></div>
+          <p>4 لقطات منشورة حتى الآن، مرسومة نقاطاً غير موصولة بخط عمداً: لا خط قبل أن تمتد السلسلة 21 يوماً على الأقل وتبلغ 12 لقطة منشورة، وهي العتبة نفسها التي يختفي عندها تنبيه أول الطريق أعلاه، حتى لا يوحي الرسم باتجاه لم تكتمل أسابيعه بعد. الأرقام نفسها في الجدول أسفل الرسم. التحديث مجدول كل 6 ساعات عبر GitHub Actions، لكن الجدولة قد تتأخر أو تسقط؛ فغياب نقطة فجوة رصد لا يعني غياب سوق.</p>
+          <div class="chart-wrap"><svg class="chart-desktop" viewBox="0 0 860 260" role="img" aria-label="علاوتا شراء المستخدم وبيعه عبر الزمن" dir="ltr"><line x1="44" y1="218.0" x2="796" y2="218.0" stroke="#E8E6DF"/><text x="37" y="222.0" text-anchor="end" class="axis">0%</text><line x1="44" y1="117.0" x2="796" y2="117.0" stroke="#E8E6DF"/><text x="37" y="121.0" text-anchor="end" class="axis">5%</text><line x1="44" y1="16.0" x2="796" y2="16.0" stroke="#E8E6DF"/><text x="37" y="20.0" text-anchor="end" class="axis">10%</text><line x1="44" y1="218.0" x2="796" y2="218.0" stroke="#8A94A6" stroke-width="1.2"/><circle cx="44.0" cy="38.4" r="4.5" fill="#2563EB"><title>علاوة شراء المستخدم — 25 كانون الأول 2026: +8.9%</title></circle><circle cx="271.3" cy="105.4" r="4.5" fill="#2563EB"><title>علاوة شراء المستخدم — 25 كانون الأول 2026: +5.6%</title></circle><circle cx="624.6" cy="99.7" r="4.5" fill="#2563EB"><title>علاوة شراء المستخدم — 26 كانون الأول 2026: +5.9%</title></circle><circle cx="796.0" cy="64.1" r="4.5" fill="#2563EB"><title>علاوة شراء المستخدم — 26 كانون الأول 2026: +7.6%</title></circle><text x="806.0" y="69.1" class="axis-strong" style="fill:#2563EB">+7.6%</text><circle cx="44.0" cy="117.2" r="4.5" fill="#C2410C"><title>علاوة بيع المستخدم — 25 كانون الأول 2026: +5.0%</title></circle><circle cx="271.3" cy="156.3" r="4.5" fill="#C2410C"><title>علاوة بيع المستخدم — 25 كانون الأول 2026: +3.1%</title></circle><circle cx="624.6" cy="122.9" r="4.5" fill="#C2410C"><title>علاوة بيع المستخدم — 26 كانون الأول 2026: +4.7%</title></circle><circle cx="796.0" cy="104.8" r="4.5" fill="#C2410C"><title>علاوة بيع المستخدم — 26 كانون الأول 2026: +5.6%</title></circle><text x="806.0" y="109.8" class="axis-strong" style="fill:#C2410C">+5.6%</text><text x="84.0" y="248" text-anchor="middle" class="axis">2026-12-25</text><text x="624.6" y="248" text-anchor="middle" class="axis">2026-12-26</text><text x="756.0" y="248" text-anchor="middle" class="axis">2026-12-26</text></svg><svg class="chart-mobile" viewBox="0 0 420 250" role="img" aria-label="علاوتا شراء المستخدم وبيعه عبر الزمن" dir="ltr"><line x1="44" y1="208.0" x2="356" y2="208.0" stroke="#E8E6DF"/><text x="37" y="212.0" text-anchor="end" class="axis">0%</text><line x1="44" y1="112.0" x2="356" y2="112.0" stroke="#E8E6DF"/><text x="37" y="116.0" text-anchor="end" class="axis">5%</text><line x1="44" y1="16.0" x2="356" y2="16.0" stroke="#E8E6DF"/><text x="37" y="20.0" text-anchor="end" class="axis">10%</text><line x1="44" y1="208.0" x2="356" y2="208.0" stroke="#8A94A6" stroke-width="1.2"/><circle cx="44.0" cy="37.3" r="4.5" fill="#2563EB"><title>علاوة شراء المستخدم — 25 كانون الأول 2026: +8.9%</title></circle><circle cx="138.3" cy="101.0" r="4.5" fill="#2563EB"><title>علاوة شراء المستخدم — 25 كانون الأول 2026: +5.6%</title></circle><circle cx="284.9" cy="95.6" r="4.5" fill="#2563EB"><title>علاوة شراء المستخدم — 26 كانون الأول 2026: +5.9%</title></circle><circle cx="356.0" cy="61.7" r="4.5" fill="#2563EB"><title>علاوة شراء المستخدم — 26 كانون الأول 2026: +7.6%</title></circle><text x="366.0" y="66.7" class="axis-strong" style="fill:#2563EB">+7.6%</text><circle cx="44.0" cy="112.2" r="4.5" fill="#C2410C"><title>علاوة بيع المستخدم — 25 كانون الأول 2026: +5.0%</title></circle><circle cx="138.3" cy="149.4" r="4.5" fill="#C2410C"><title>علاوة بيع المستخدم — 25 كانون الأول 2026: +3.1%</title></circle><circle cx="284.9" cy="117.6" r="4.5" fill="#C2410C"><title>علاوة بيع المستخدم — 26 كانون الأول 2026: +4.7%</title></circle><circle cx="356.0" cy="100.4" r="4.5" fill="#C2410C"><title>علاوة بيع المستخدم — 26 كانون الأول 2026: +5.6%</title></circle><text x="366.0" y="105.4" class="axis-strong" style="fill:#C2410C">+5.6%</text><text x="84.0" y="238" text-anchor="middle" class="axis">2026-12-25</text><text x="284.9" y="238" text-anchor="middle" class="axis">2026-12-26</text><text x="316.0" y="238" text-anchor="middle" class="axis">2026-12-26</text></svg></div>
           <div class="table-wrap">
           <table class="snapshots">
             <caption>آخر اللقطات (الأحدث أولاً، بدء الرصد بتوقيت غرينتش؛ الرسمي وعدد العروض في الشريط وجدول اللقطة الكاملة أعلاه)</caption>
-            <thead><tr><th>الرصد</th><th>الحالة</th><th>وسيط أفضل 10 شراء</th><th>علاوته</th>
-            <th>وسيط أفضل 10 بيع</th><th>علاوته</th></tr></thead>
+            <thead><tr><th scope="col">الرصد</th><th scope="col">الحالة</th><th scope="col">وسيط أفضل 10 شراء</th><th scope="col">علاوته</th>
+            <th scope="col">وسيط أفضل 10 بيع</th><th scope="col">علاوته</th></tr></thead>
             <tbody><tr><td dir='ltr'>2026-12-26 21:43</td><td>عيّنة صغيرة</td><td dir='ltr'>144.75</td><td dir='ltr'><bdi dir="ltr">+7.6%</bdi></td><td dir='ltr'>142.04</td><td dir='ltr'><bdi dir="ltr">+5.6%</bdi></td></tr><tr><td dir='ltr'>2026-12-26 12:53</td><td>منشورة</td><td dir='ltr'>142.38</td><td dir='ltr'><bdi dir="ltr">+5.9%</bdi></td><td dir='ltr'>140.83</td><td dir='ltr'><bdi dir="ltr">+4.7%</bdi></td></tr><tr><td dir='ltr'>2026-12-25 18:41</td><td>عيّنة صغيرة</td><td dir='ltr'>142.00</td><td dir='ltr'><bdi dir="ltr">+5.6%</bdi></td><td dir='ltr'>138.61</td><td dir='ltr'><bdi dir="ltr">+3.1%</bdi></td></tr><tr><td dir='ltr'>2026-12-25 06:58</td><td>عيّنة صغيرة</td><td dir='ltr'>146.45</td><td dir='ltr'><bdi dir="ltr">+8.9%</bdi></td><td dir='ltr'>141.21</td><td dir='ltr'><bdi dir="ltr">+5.0%</bdi></td></tr></tbody>
           </table>
           </div>
@@ -264,7 +270,7 @@ footer{border-top:2px solid var(--ink);margin-top:34px;padding-top:16px;
     <tr><td>المنصة والزوج</td><td>Binance P2P، USDT مقابل ما تسميه المنصة SYP؛ نعامل الأسعار كليرة جديدة لأن مستواها (نحو 140) يطابق الوحدة الجديدة بعد إعادة التسمية (100 قديمة = 1 جديدة)، وهذا استنتاج من مستوى السعر لا تصريح من المنصة.</td></tr>
     <tr><td>فلتر المبلغ</td><td>عروض تقبل طلباً بـ15,000 ليرة جديدة كما تطبّقه واجهة المنصة غير الموثّقة؛ بدونه تتصدّر عروض بحدود صغيرة جداً أو ضخمة جداً تشوّه الوسيط.</td></tr>
     <tr><td>ما لا نفلتره</td><td>لا فلتر إضافي على نوع المعلن أو كونه تاجراً موثّقاً أو سجلّ إتمامه.</td></tr>
-    <tr><td>الرقم الرئيسي</td><td>وسيط أفضل 10 عروض مفلترة لكل جهة على حدة، وبجانبه في جدول اللقطة الكاملة وسيط كل العروض والربيعان والعدد قبل الفلتر وبعده وأدنى وأعلى عرض.</td></tr>
+    <tr><td>الرقم الرئيسي</td><td>وسيط أفضل 10 عروض مفلترة لكل جهة على حدة. «أفضل 10» تعني أرخص 10 عروض مفلترة لشراء المستخدم، وأعلى 10 عروض مفلترة لبيع المستخدم؛ والوسيط متوسط العرضين الخامس والسادس بعد ترتيب العشرة، فهو ليس عرضاً قائماً بذاته ولا منتصف كل العروض المفلترة. وبجانبه في جدول اللقطة الكاملة وسيط كل العروض والربيعان والعدد قبل الفلتر وبعده وأدنى وأعلى عرض.</td></tr>
     <tr><td>العلاوة والتقريب</td><td>(وسيط الجهة − متوسط الرسمي المرجعي) ÷ متوسط الرسمي × 100 لكل جهة وحدها، تُحسب من الوسيط غير المقرَّب ثم تُقرَّب لمنزلة عشرية واحدة، فإعادة الحساب من الوسيط المعروض بمنزلتين قد تختلف بجزء من المئة؛ والتقريب نصف-لأعلى في اللقطات التالية.</td></tr>
     <tr><td>الرسمي المرجعي</td><td>134.50 ليرة جديدة (متوسط شراء المصرف 134.00 / مبيع المصرف 135.00), نشرة 23 كانون الأول 2026.</td></tr>
     <tr><td>فحص الوحدة</td><td>سعر خارج 50–500 ليرة جديدة يُرفض ويُعدّ، ولا يُقسم على 100 أبداً؛ خطأ الوحدة لا يُصلَح بصمت.</td></tr>
@@ -274,8 +280,9 @@ footer{border-top:2px solid var(--ink);margin-top:34px;padding-top:16px;
     <tr><td>وتيرة الرصد</td><td>مجدولة كل 6 ساعات عبر GitHub Actions؛ الجدولة قد تتأخر أو تسقط، وفشل السحب يكتب فجوة موثقة، وغياب نقطة لا يعني غياب سوق.</td></tr>
   </table>
   <p class="caption">صفحة المصرف المسحوبة تحمل شريط «نسخة تجريبية — ليست الموقع الحكومي الرسمي»؛
-  الرقم مؤكد من مصدرين ثانويين موثّقين في <a href="docs/methodology.md">المنهجية الكاملة</a>،
-  والمصدر المسحوب: <a href="https://cb.gov.sy/en/fx/2">صفحة نشرات المصرف</a>.</p>
+  والرقم نفسه منقول أيضاً عن مصدرين ثانويين (<a href="https://sp-today.com/news/syria-central-bank-raises-official-dollar-rate-134-nov-2026">SP Today</a> و<a href="https://www.economics360.net/article.php?id=1718">الاقتصاد 360</a>)، واستقلالهما غير مثبت، فاتفاقهما ليس تأكيداً مستقلاً. المصدر المسحوب:
+  <a href="https://cb.gov.sy/en/fx/2">صفحة نشرات المصرف</a>،
+  وتفصيل مطابقة المصدرين في <a href="docs/methodology.md">المنهجية الكاملة</a>.</p>
   <h3>حدود لا يجوز تجاوزها في القراءة</h3>
   <ul>
     <li>عروض معلنة لا صفقات منفّذة، وعدد العروض ليس حجماً ولا سيولة منفّذة، والعروض قد تتكرر لمعلن واحد فليست أصواتاً مستقلة بالضرورة.</li>

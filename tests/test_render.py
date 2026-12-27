@@ -102,5 +102,108 @@ class TestFinalCheckItems1To4(unittest.TestCase):
         self.assertEqual(render.bulletin_age_text(1), "قبل الرصد بيوم واحد")
 
 
+class TestEarlySeriesBannerAndOfferCount(unittest.TestCase):
+    def test_banner_shows_count_and_no_trend_claim(self):
+        banner = render.early_series_banner(4, "25 كانون الأول 2026", 1.6)
+        self.assertIn("لدينا 4 لقطات فقط", banner)
+        self.assertIn("25 كانون الأول 2026", banner)
+        self.assertIn("أسابيع من التجميع", banner)
+        self.assertIn("لا يكفي لقراءة اتجاه", banner)
+
+    def test_banner_tone_matches_page_fusha(self):
+        # لهجة الشريط فصحى الصفحة نفسها، لا عامية منفصلة عنها.
+        for n, span in ((0, 0), (1, 0), (2, 0.5), (4, 1.6), (40, 10)):
+            banner = render.early_series_banner(n, "25 كانون الأول 2026", span)
+            for dialect in ("لسا", "هادا", "عنا ", "بدنا", "بيكفي", "مو صفقات"):
+                self.assertNotIn(dialect, banner)
+            self.assertIn("ما زلنا في أول الطريق", banner)
+
+    def test_banner_singular_and_dual(self):
+        self.assertIn("لقطة واحدة فقط",
+                      render.early_series_banner(1, "25 كانون الأول 2026", 0))
+        self.assertIn("لقطتان فقط",
+                      render.early_series_banner(2, "25 كانون الأول 2026", 0.5))
+        self.assertIn("أي لقطة منشورة",
+                      render.early_series_banner(0, "—", 0))
+
+    def test_banner_disappears_after_weeks_of_snapshots(self):
+        # ثلاثة أسابيع ولقطات كافية: لا يبقى ادعاء أن الوقت مبكر معلّقاً.
+        self.assertEqual(
+            render.early_series_banner(60, "25 كانون الأول 2026", 21), "")
+        # امتداد طويل بلقطات قليلة جداً (فجوات) يبقي التنبيه.
+        self.assertNotEqual(
+            render.early_series_banner(4, "25 كانون الأول 2026", 40), "")
+        # لقطات كثيرة مضغوطة في أيام قليلة تبقي التنبيه.
+        self.assertNotEqual(
+            render.early_series_banner(40, "25 كانون الأول 2026", 10), "")
+
+
+class TestEarlySeriesPointsWithoutLine(unittest.TestCase):
+    """حاجب المفزلك: الرسم لا يوصل اللقطات القليلة بخط يوحي باتجاه
+    يناقض شريط أول الطريق؛ العتبة واحدة للخط واختفاء الشريط."""
+
+    PTS = [(datetime(2026, 12, 25, 6, 58), 8.9),
+           (datetime(2026, 12, 25, 18, 41), 5.6),
+           (datetime(2026, 12, 26, 12, 53), 5.9),
+           (datetime(2026, 12, 26, 21, 43), 7.6)]
+
+    def test_points_only_when_not_connected(self):
+        for compact in (False, True):
+            svg = render.svg_line_chart(
+                [([self.PTS], "#2563EB", "علاوة شراء المستخدم")],
+                "اختبار", compact=compact, label_last=True, connect=False)
+            self.assertNotIn("<polyline", svg)
+            self.assertEqual(svg.count("<circle"), len(self.PTS))
+
+    def test_line_when_connected(self):
+        svg = render.svg_line_chart(
+            [([self.PTS], "#2563EB", "علاوة شراء المستخدم")],
+            "اختبار", connect=True)
+        self.assertIn("<polyline", svg)
+        self.assertEqual(svg.count("<circle"), len(self.PTS))
+
+    def test_maturity_threshold_is_banner_threshold(self):
+        self.assertTrue(render.series_mature(12, 21))
+        self.assertFalse(render.series_mature(12, 20.9))
+        self.assertFalse(render.series_mature(11, 30))
+        self.assertFalse(render.series_mature(4, 1.6))
+        for n, span in ((0, 0), (4, 1.6), (11, 30), (12, 20.9),
+                        (12, 21), (60, 40)):
+            banner_gone = render.early_series_banner(
+                n, "25 كانون الأول 2026", span) == ""
+            self.assertEqual(banner_gone, render.series_mature(n, span),
+                             (n, span))
+
+
+class TestOfficialSecondarySourcesWording(unittest.TestCase):
+    """حاجب المفزلك: لا «مؤكد من مصدرين»؛ منقول عنهما واستقلالهما غير
+    مثبت، والروابط الفعلية من بيانات اللقطة ظاهرة بأسمائها."""
+
+    def test_note_honest_and_linked(self):
+        snap = load_snap()
+        note = render.official_secondary_note(snap["official"])
+        self.assertIn("منقول أيضاً عن مصدرين ثانويين", note)
+        self.assertIn("استقلالهما غير مثبت", note)
+        self.assertIn("ليس تأكيداً مستقلاً", note)
+        self.assertNotIn("مؤكد", note)
+        for url in snap["official"]["secondary_sources"]:
+            self.assertIn(f'href="{url}"', note)
+        self.assertIn("SP Today", note)
+        self.assertIn("الاقتصاد 360", note)
+
+    def test_best10_definition_on_page_text(self):
+        self.assertIn("أرخص 10 عروض مفلترة لشراء المستخدم",
+                      render.BEST10_DEFINITION)
+        self.assertIn("أعلى 10 عروض مفلترة لبيع المستخدم",
+                      render.BEST10_DEFINITION)
+        self.assertIn("الخامس والسادس", render.BEST10_DEFINITION)
+
+    def test_offer_count_beside_big_premium(self):
+        html = render.premium_with_count(7.6208, 18, "premium")
+        self.assertIn("+7.6%", html)
+        self.assertIn("أفضل 10 من 18 عرضاً مفلتراً", html)
+        self.assertLess(html.index("+7.6%"), html.index("18 عرضاً"))
+
+
 if __name__ == "__main__":
     unittest.main()

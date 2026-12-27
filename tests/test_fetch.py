@@ -121,6 +121,13 @@ class TestPageCapInSeries(unittest.TestCase):
                 "official": fetch.OFFICIAL, "user_buy": buy, "user_sell": sell,
                 "spread_pct_of_sell_median": None, "error": None}
 
+    def test_official_warning_honest_about_secondary_sources(self):
+        warning = fetch.OFFICIAL["source_warning"]
+        self.assertIn("منقول أيضاً عن مصدرين ثانويين", warning)
+        self.assertIn("استقلالهما غير مثبت", warning)
+        self.assertNotIn("مؤكد", warning)
+        self.assertEqual(len(fetch.OFFICIAL["secondary_sources"]), 2)
+
     def test_cap_fields_in_series_row(self):
         self.assertIn("user_buy_page_cap_reached", fetch.SERIES_FIELDS)
         self.assertIn("user_sell_page_cap_reached", fetch.SERIES_FIELDS)
