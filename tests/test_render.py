@@ -205,5 +205,23 @@ class TestOfficialSecondarySourcesWording(unittest.TestCase):
         self.assertLess(html.index("+7.6%"), html.index("18 عرضاً"))
 
 
+class TestLineChartLabels(unittest.TestCase):
+    def test_short_series_no_duplicate_or_crowded_date_labels(self):
+        # سلسلة يومين: الوسطى والأخيرة في اليوم نفسه، فلا يتكرر الوسم
+        pts = [(datetime(2026, 12, 25, 6, 58), 8.9),
+               (datetime(2026, 12, 25, 18, 41), 5.6),
+               (datetime(2026, 12, 26, 12, 53), 5.9),
+               (datetime(2026, 12, 26, 21, 43), 7.6)]
+        for compact in (False, True):
+            svg = render.svg_line_chart([([pts], "#2563EB", "علاوة")],
+                                        "اختبار", compact=compact,
+                                        label_last=True, connect=False)
+            self.assertEqual(svg.count("2026-12-26"), 1, svg)
+            self.assertEqual(svg.count("2026-12-25"), 1, svg)
+            # وسم آخر نقطة بمرساة واتجاه صريحين حتى لا ينعكس فوقها في RTL
+            self.assertIn('text-anchor="start"', svg)
+            self.assertIn('direction="ltr"', svg)
+
+
 if __name__ == "__main__":
     unittest.main()

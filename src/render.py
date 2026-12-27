@@ -238,7 +238,7 @@ def svg_distribution(snap, compact=False):
         tick += 5
     # خط الرسمي وتسميته بجانبه لا يعبرها الخط
     parts.append(f'<line x1="{x(official):.1f}" y1="26" x2="{x(official):.1f}" y2="{H-40}" '
-                 f'stroke="#8A94A6" stroke-width="1.6" stroke-dasharray="5 4"/>')
+                 f'stroke="#76818F" stroke-width="1.6" stroke-dasharray="5 4"/>')
     parts.append(f'<text x="{x(official)+7:.1f}" y="20" text-anchor="end" class="axis-strong" '
                  f'style="fill:#5B6675">الرسمي {fmt(official)}</text>')
     rows = [("شراء المستخدم", buy, snap["user_buy"], BUY_COLOR, 92 if compact else 86),
@@ -295,10 +295,13 @@ def svg_line_chart(series_list, aria_label, compact=False, dashed=False,
     if hi == max(vals):
         hi += step
 
+    # هامش داخلي حتى لا تجلس أول نقطة فوق وسوم المحور ولا آخرها على الحافة
+    x_lo, x_hi = pad_l + 12, W - pad_r - 4
+
     def X(t):
         if t0 == t1:
-            return pad_l + (W - pad_l - pad_r) / 2
-        return pad_l + (t - t0).total_seconds() / (t1 - t0).total_seconds() * (W - pad_l - pad_r)
+            return (x_lo + x_hi) / 2
+        return x_lo + (t - t0).total_seconds() / (t1 - t0).total_seconds() * (x_hi - x_lo)
 
     def Y(v):
         return 16 + (hi - v) / (hi - lo) * (H - 58)
@@ -312,7 +315,7 @@ def svg_line_chart(series_list, aria_label, compact=False, dashed=False,
         parts.append(f'<text x="{pad_l-7}" y="{Y(gv)+4:.1f}" text-anchor="end" class="axis">{gv}%</text>')
         gv += step
     parts.append(f'<line x1="{pad_l}" y1="{Y(0):.1f}" x2="{W-pad_r}" y2="{Y(0):.1f}" '
-                 f'stroke="#8A94A6" stroke-width="1.2"/>')
+                 f'stroke="#76818F" stroke-width="1.2"/>')
     dash = ' stroke-dasharray="6 4"' if dashed else ""
     for segments, color, label in series_list:
         for seg in segments:
@@ -327,11 +330,20 @@ def svg_line_chart(series_list, aria_label, compact=False, dashed=False,
                 f'<title>{html.escape(label)} — {ar_date_short(t)} {t.year}: {v:+.1f}%</title></circle>')
         if label_last and flat:
             t, v = flat[-1]
-            parts.append(f'<text x="{X(t)+10:.1f}" y="{Y(v)+5:.1f}" class="axis-strong" '
+            # مرساة واتجاه صريحان: بدونهما ينعكس الوسم فوق النقطة في صفحة RTL
+            parts.append(f'<text x="{X(t)+11:.1f}" y="{Y(v)+5:.1f}" text-anchor="start" '
+                         f'direction="ltr" class="axis-strong" '
                          f'style="fill:{color}">{v:+.1f}%</text>')
-    # وسوم زمنية لنقاط فعلية فقط: الأولى والوسطى والأخيرة
+    # وسوم زمنية لنقاط فعلية فقط: الأولى والوسطى والأخيرة، بلا تكرار اليوم
+    # نفسه وبلا وسمين متلاصقين حين تكون السلسلة قصيرة (يوم أو يومان)
     dates = sorted({p[0] for p in all_pts})
-    tick_dates = [dates[0]] if len(dates) == 1 else [dates[0], dates[len(dates) // 2], dates[-1]]
+    candidates = [dates[0]] if len(dates) == 1 else [dates[0], dates[len(dates) // 2], dates[-1]]
+    tick_dates, seen_days = [], set()
+    for t in candidates:
+        if f"{t:%Y-%m-%d}" not in seen_days:
+            seen_days.add(f"{t:%Y-%m-%d}")
+            tick_dates.append(t)
+    placed = []
     for i, t in enumerate(tick_dates):
         # مرساة وسطى دائماً: مرساة الطرف تنعكس مع اتجاه النص في SVG عربي الصفحة
         if len(tick_dates) == 1:
@@ -342,6 +354,9 @@ def svg_line_chart(series_list, aria_label, compact=False, dashed=False,
             tx = W - pad_r - 40
         else:
             tx = X(t)
+        if any(abs(tx - px) < 96 for px in placed):
+            continue
+        placed.append(tx)
         parts.append(f'<text x="{tx:.1f}" y="{H-12}" text-anchor="middle" class="axis">'
                      f'{t:%Y-%m-%d}</text>')
     parts.append("</svg>")
@@ -390,13 +405,6 @@ def main():
     when_short = ar_datetime_utc(snap["timestamp_utc"], with_utc=False)
     gap = snap["status"] == "gap"
     insufficient = snap["status"] == "insufficient_sample"
-    _nums = iter(range(1, 10))
-    num_dist = next(_nums) if not (gap or insufficient) else None
-    num_explain = next(_nums)
-    num_pay = next(_nums) if not (gap or insufficient) else None
-    num_series = next(_nums)
-    num_bf = next(_nums) if backfill else None
-    num_method = next(_nums)
     published = [r for r in series if r.get("user_buy_premium_pct")]
     n_points = len(published)
     first_date = ar_date(published[0]["timestamp_utc"][:10]) if published else "—"
@@ -420,7 +428,7 @@ def main():
         headline = f"""
         <section class="headline gap-box">
           {early_banner}
-          <p class="kicker">آخر محاولة رصد بدأت: {when} — منصة Binance P2P</p>
+          <p class="metric-label">آخر محاولة رصد بدأت: {when} — منصة Binance P2P</p>
           <p class="big-gap">لا رقم رئيسياً اليوم</p>
           <p>تعذّر إصدار علاوة يُعتدّ بها في هذه اللقطة. السبب الموثّق: <span dir="ltr">{reason}</span>.
           غياب الرقم لا يعني ثبات العلاوة ولا تطابقها مع السعر الرسمي، ولن نعرض رقماً قديماً على أنه اليوم.</p>
@@ -454,19 +462,19 @@ def main():
           {early_banner}
           <div class="strip">
             <div class="strip-main">
-              <p class="kicker">علاوة شراء المستخدم لـ USDT المعلنة على Binance</p>
+              <p class="metric-label">علاوة شراء المستخدم لـ USDT المعلنة على Binance</p>
               {premium_with_count(buy['premium_pct'], buy['n_filtered'], "premium")}
               <p class="strip-sub">وسيط أفضل 10 عروض (أرخصها شراءً للمستخدم): <b dir="ltr">{fmt(buy['median_best10_syp'])}</b> ليرة جديدة لكل USDT<br>
               (عروض تقبل طلباً بـ15,000 ليرة)</p>
             </div>
             <div class="strip-side strip-sell">
-              <p class="kicker">علاوة بيع المستخدم لـ USDT المعلنة على Binance</p>
+              <p class="metric-label">علاوة بيع المستخدم لـ USDT المعلنة على Binance</p>
               {premium_with_count(sell['premium_pct'], sell['n_filtered'], "premium-2")}
               <p class="strip-sub">وسيط أفضل 10 عروض (أعلاها بيعاً للمستخدم): <b dir="ltr">{fmt(sell['median_best10_syp'])}</b> ليرة جديدة<br>
               (عروض تقبل طلباً بـ15,000 ليرة)</p>
             </div>
             <div class="strip-side strip-official">
-              <p class="kicker">السعر الرسمي المرجعي</p>
+              <p class="metric-label">السعر الرسمي المرجعي</p>
               <p class="premium-2 neutral" dir="ltr">{fmt(off['mid_syp_per_usd'])}</p>
               <p class="strip-sub">ليرة جديدة للدولار، متوسط شراء المصرف {fmt(off['buy_syp_per_usd'])} / مبيع المصرف {fmt(off['sell_syp_per_usd'])}<br>
               نشرة {ar_date(off['bulletin_date'])}</p>
@@ -496,7 +504,8 @@ def main():
                         f'{fmt(sell["median_best10_syp"])} ({fmt_pct(sell["premium_pct"])}).')
 
         def full_row(label, buy_val, sell_val):
-            return f"<tr><td>{label}</td><td dir='ltr'>{buy_val}</td><td dir='ltr'>{sell_val}</td></tr>"
+            return (f'<tr><th scope="row">{label}</th>'
+                    f"<td dir='ltr'>{buy_val}</td><td dir='ltr'>{sell_val}</td></tr>")
 
         def kept(side):
             if side.get("n_unfiltered_total"):
@@ -522,7 +531,7 @@ def main():
 
         dist_section = f"""
         <section>
-          <h2>{num_dist}. أين تقع العروض فعلاً، لا الوسيط وحده؟</h2>
+          <h2>أين تقع العروض فعلاً، لا الوسيط وحده؟</h2>
           <p>كل نقطة عرضٌ واحد يقبل طلباً بـ15,000 ليرة جديدة. الخط العمودي المتصل وسيط أفضل 10 عروض
           في جهته، والمتقطع القصير وسيط كل العروض المفلترة، والرمادي المتقطع هو السعر الرسمي المرجعي.</p>
           <p>في جهة الشراء الذيل أثقل: وسيط كل العروض المفلترة {fmt(buy['median_all_filtered_syp'])} ليرة
@@ -548,7 +557,7 @@ def main():
             rows = ""
             for k, v in side["payment_method_offer_counts"].items():
                 med_cell = f"<td dir='ltr'>{fmt(medians[k])}</td>" if k in medians else ""
-                rows += (f"<tr><td>{pay_names.get(k, html.escape(k))}</td>"
+                rows += (f'<tr><th scope="row">{pay_names.get(k, html.escape(k))}</th>'
                          f"<td dir='ltr' class='num-col'>{v}</td>{med_cell}</tr>")
             total = sum(side["payment_method_offer_counts"].values())
             med_head = '<th scope="col">وسيط أسعارها</th>' if medians else ""
@@ -567,7 +576,7 @@ def main():
                                "وسيط شام كاش وحده يختلف عن الرقم المجمّع؛ الساحب بات يحسبه للقطات التالية.")
         pay_section = f"""
         <section>
-          <h2>{num_pay}. كيف تُدفع هذه الأسعار؟ شام كاش بمعظمها</h2>
+          <h2>كيف تُدفع هذه الأسعار؟ شام كاش بمعظمها</h2>
           <p>طريقة الدفع ليست تفصيلاً: ليرة شام كاش ليست ليرة مصرفية ولا نقداً في اليد، ولكل قناة
           كلفتها وحدودها. هيمنت شام كاش على العروض المفلترة في الجهتين ({sham_buy} من {buy['n_filtered']}
           شراءً و{sham_sell} من {sell['n_filtered']} بيعاً)، فالرقم المجمّع عملياً رقمُ شام كاش بمعظمه،
@@ -582,9 +591,9 @@ def main():
             <caption>100 USDT عند وسيطَي هذه اللقطة، حسابياً فقط</caption>
             <thead><tr><th scope="col"></th><th scope="col">ليرة جديدة</th></tr></thead>
             <tbody>
-            <tr><td>شراءً عند وسيط أفضل 10 ({fmt(buy['median_best10_syp'])})</td><td dir="ltr">{fmt(buy['median_best10_syp']*100, 0)}</td></tr>
-            <tr><td>بيعاً عند وسيط أفضل 10 ({fmt(sell['median_best10_syp'])})</td><td dir="ltr">{fmt(sell['median_best10_syp']*100, 0)}</td></tr>
-            <tr><td>لو عومل USDT كدولار واحد بسعر النشرة ({fmt(off['mid_syp_per_usd'])})</td><td dir="ltr">{fmt(off['mid_syp_per_usd']*100, 0)}</td></tr>
+            <tr><th scope="row">شراءً عند وسيط أفضل 10 ({fmt(buy['median_best10_syp'])})</td><td dir="ltr">{fmt(buy['median_best10_syp']*100, 0)}</td></tr>
+            <tr><th scope="row">بيعاً عند وسيط أفضل 10 ({fmt(sell['median_best10_syp'])})</td><td dir="ltr">{fmt(sell['median_best10_syp']*100, 0)}</td></tr>
+            <tr><th scope="row">لو عومل USDT كدولار واحد بسعر النشرة ({fmt(off['mid_syp_per_usd'])})</td><td dir="ltr">{fmt(off['mid_syp_per_usd']*100, 0)}</td></tr>
             </tbody>
           </table>
           </div>
@@ -611,7 +620,7 @@ def main():
                       f"{filter_usdt:.0f} USDT بوسيط شراء هذه اللقطة.</p>")
     explain_section = f"""
         <section>
-          <h2>{num_explain}. شراء المستخدم وبيع المستخدم: من يدفع لمن؟</h2>
+          <h2>شراء المستخدم وبيع المستخدم: من يدفع لمن؟</h2>
           <p>«سعر شراء المستخدم» هو ما تدفعه أنت بالليرة لتحصل على USDT من صاحب العرض.
           و«سعر بيع المستخدم» هو ما تقبضه أنت بالليرة حين تبيع USDT لصاحب العرض. الأول أعلى من
           الثاني عادة، والفرق بين الوسيطين مؤشر على اتساع الفارق المعلن بين الجهتين، لا كلفة
@@ -671,7 +680,7 @@ def main():
 
     series_section = f"""
         <section>
-          <h2>{num_series}. لقطاتنا حتى الآن</h2>
+          <h2>لقطاتنا حتى الآن</h2>
           <p>{series_note}</p>
           {series_chart}
           <div class="table-wrap">
@@ -691,13 +700,13 @@ def main():
         bf_officials = [float(r["official"]) for r in backfill if r.get("official")]
         bf_premiums = [v for _, v in bf_points]
         bf_chart = chart_pair(
-            svg_line_chart([([bf_points], "#8A94A6", "علاوة P2PStat")],
+            svg_line_chart([([bf_points], "#76818F", "علاوة P2PStat")],
                            "علاوة تشرين الثاني 2026 من P2PStat", dashed=True),
-            svg_line_chart([([bf_points], "#8A94A6", "علاوة P2PStat")],
+            svg_line_chart([([bf_points], "#76818F", "علاوة P2PStat")],
                            "علاوة تشرين الثاني 2026 من P2PStat", compact=True, dashed=True))
         bf_section = f"""
         <section>
-          <h2>{num_bf}. تشرين الثاني 2026 عند P2PStat: تعريف مختلف</h2>
+          <h2>تشرين الثاني 2026 عند P2PStat: تعريف مختلف</h2>
           <p>قبل أن نبدأ الرصد بأنفسنا، نشر موقع P2PStat تقريراً عن سوريا لتشرين الثاني 2026 ببيانات
           يومية من {bf_points[0][0].day} إلى {bf_points[-1][0].day} تشرين الثاني ({len(bf_points)} يوماً؛
           لا بيانات ليومي 1 و2 في الملف المنشور)، وكل أيامها موسومة عندهم بأن عروضها قليلة.
@@ -734,7 +743,7 @@ def main():
 *{{box-sizing:border-box}}
 body{{margin:0;background:var(--bg);color:var(--ink);
  font-family:"IBM Plex Sans Arabic","Noto Sans Arabic",Tahoma,Arial,sans-serif;
- font-size:17px;line-height:1.85;letter-spacing:0}}
+ font-size:17px;line-height:1.85;letter-spacing:0;font-variant-numeric:tabular-nums}}
 main{{max-width:920px;margin:0 auto;padding:28px 20px 60px}}
 header{{border-bottom:2px solid var(--ink);padding-bottom:14px}}
 header h1{{font-size:30px;line-height:1.45;margin:0 0 8px;font-weight:600}}
@@ -749,7 +758,7 @@ a{{color:var(--link);padding-block:8px}}
 .strip{{display:grid;grid-template-columns:1.25fr 1.12fr 0.95fr;gap:0}}
 .strip>div{{padding:6px 22px 6px 0}}
 .strip>div+div{{border-inline-start:1px solid var(--line);padding-inline-start:22px}}
-.kicker{{color:var(--muted);font-size:14.5px;margin:0 0 2px}}
+.metric-label{{color:var(--muted);font-size:14.5px;margin:0 0 2px}}
 .premium{{font-size:52px;line-height:1.15;font-weight:600;color:var(--buy);margin:0;
  text-align:right;unicode-bidi:isolate;font-variant-numeric:tabular-nums}}
 .premium-2{{font-size:38px;line-height:1.25;font-weight:600;color:var(--sell);margin:0;
@@ -777,10 +786,12 @@ td[dir=ltr]{{white-space:nowrap;text-align:right}}
 th{{color:var(--muted);font-weight:500}}
 .table-wrap{{overflow-x:auto}}
 table.snapshots{{min-width:560px}}
-table.pay{{max-width:340px}} table.convert{{max-width:420px}}
+table.pay{{max-width:340px}} table.convert{{max-width:420px;table-layout:fixed}}
+table.convert th:last-child,table.convert td:last-child{{width:32%}}
 table.pay .num-col{{width:70px}}
 .two-col{{display:grid;grid-template-columns:1fr 1fr;gap:28px}}
-.spec td:first-child{{color:var(--muted);width:30%}}
+.spec th:first-child{{color:var(--muted);width:30%}}
+th[scope=row]{{color:var(--ink);font-weight:500}}
 ul{{margin:0 0 14px;padding-inline-start:22px}}
 li{{margin-bottom:6px}}
 footer{{border-top:2px solid var(--ink);margin-top:34px;padding-top:16px;
@@ -806,9 +817,9 @@ footer{{border-top:2px solid var(--ink);margin-top:34px;padding-top:16px;
  .headline .coverage{{grid-column:1/-1;order:7}}
  .headline .gap-box,.headline>p{{grid-column:1/-1}}
  .premium{{font-size:40px}} .premium-2{{font-size:30px}}
- .kicker{{font-size:13.5px}} .strip-sub{{font-size:13.5px;line-height:1.6}}
+ .metric-label{{font-size:13.5px}} .strip-sub{{font-size:13.5px;line-height:1.6}}
  .two-col{{grid-template-columns:1fr}}
- .spec td:first-child{{width:34%}}
+ .spec th:first-child{{width:34%}}
  table.full-snap{{table-layout:fixed;font-size:13px}}
  table.full-snap th:first-child,table.full-snap td:first-child{{width:42%}}
  table.full-snap td{{white-space:normal;padding:7px 5px}}
@@ -840,19 +851,19 @@ footer{{border-top:2px solid var(--ink);margin-top:34px;padding-top:16px;
 {bf_section}
 
 <section>
-  <h2>{num_method}. كيف حُسب الرقم، وأين حدوده؟</h2>
+  <h2>كيف حُسب الرقم، وأين حدوده؟</h2>
   <table class="spec">
-    <tr><td>المنصة والزوج</td><td>Binance P2P، USDT مقابل ما تسميه المنصة SYP؛ نعامل الأسعار كليرة جديدة لأن مستواها (نحو 140) يطابق الوحدة الجديدة بعد إعادة التسمية (100 قديمة = 1 جديدة)، وهذا استنتاج من مستوى السعر لا تصريح من المنصة.</td></tr>
-    <tr><td>فلتر المبلغ</td><td>عروض تقبل طلباً بـ15,000 ليرة جديدة كما تطبّقه واجهة المنصة غير الموثّقة؛ بدونه تتصدّر عروض بحدود صغيرة جداً أو ضخمة جداً تشوّه الوسيط.</td></tr>
-    <tr><td>ما لا نفلتره</td><td>لا فلتر إضافي على نوع المعلن أو كونه تاجراً موثّقاً أو سجلّ إتمامه.</td></tr>
-    <tr><td>الرقم الرئيسي</td><td>وسيط أفضل 10 عروض مفلترة لكل جهة على حدة. {BEST10_DEFINITION} وبجانبه في جدول اللقطة الكاملة وسيط كل العروض والربيعان والعدد قبل الفلتر وبعده وأدنى وأعلى عرض.</td></tr>
-    <tr><td>العلاوة والتقريب</td><td>(وسيط الجهة − متوسط الرسمي المرجعي) ÷ متوسط الرسمي × 100 لكل جهة وحدها، تُحسب من الوسيط غير المقرَّب ثم تُقرَّب لمنزلة عشرية واحدة، فإعادة الحساب من الوسيط المعروض بمنزلتين قد تختلف بجزء من المئة؛ والتقريب نصف-لأعلى في اللقطات التالية.</td></tr>
-    <tr><td>الرسمي المرجعي</td><td>{fmt(off['mid_syp_per_usd'])} ليرة جديدة (متوسط شراء المصرف {fmt(off['buy_syp_per_usd'])} / مبيع المصرف {fmt(off['sell_syp_per_usd'])}), نشرة {ar_date(off['bulletin_date'])}.</td></tr>
-    <tr><td>فحص الوحدة</td><td>سعر خارج 50–500 ليرة جديدة يُرفض ويُعدّ، ولا يُقسم على 100 أبداً؛ خطأ الوحدة لا يُصلَح بصمت.</td></tr>
-    <tr><td>متى نثق بالرقم</td><td>20 عرضاً مفلتراً فأكثر لكل جهة لثقة عادية، و10–19 عيّنة صغيرة موسومة، وأقل من 10 لا رقم رئيسياً بل فجوة موثّقة؛ ولا مجال ثقة إحصائي محسوب.</td></tr>
-    <tr><td>ما يُحفظ</td><td>لا أسماء معلنين ولا أرقام إعلانات ولا ملف خام من المنصة؛ لكن قائمة أسعار العروض المفلترة مرتّبة محفوظة في ملف أحدث لقطة لرسم التوزيع، فيمكن إعادة حساب الوسائط والعلاوات منها، ولا يمكن إعادة بناء التصفية من عروض ما قبل الفلتر.</td></tr>
-    <tr><td>سقف التصفح</td><td>حتى 100 عرض مفلتر لكل جهة (5 صفحات × 20)؛ أي لقطة تبلغ السقف تُوسم مقصوصة ولا تُقدَّم كاملة.</td></tr>
-    <tr><td>وتيرة الرصد</td><td>مجدولة كل 6 ساعات عبر GitHub Actions؛ الجدولة قد تتأخر أو تسقط، وفشل السحب يكتب فجوة موثقة، وغياب نقطة لا يعني غياب سوق.</td></tr>
+    <tr><th scope="row">المنصة والزوج</th><td>Binance P2P، USDT مقابل ما تسميه المنصة SYP؛ نعامل الأسعار كليرة جديدة لأن مستواها (نحو 140) يطابق الوحدة الجديدة بعد إعادة التسمية (100 قديمة = 1 جديدة)، وهذا استنتاج من مستوى السعر لا تصريح من المنصة.</td></tr>
+    <tr><th scope="row">فلتر المبلغ</th><td>عروض تقبل طلباً بـ15,000 ليرة جديدة كما تطبّقه واجهة المنصة غير الموثّقة؛ بدونه تتصدّر عروض بحدود صغيرة جداً أو ضخمة جداً تشوّه الوسيط.</td></tr>
+    <tr><th scope="row">ما لا نفلتره</th><td>لا فلتر إضافي على نوع المعلن أو كونه تاجراً موثّقاً أو سجلّ إتمامه.</td></tr>
+    <tr><th scope="row">الرقم الرئيسي</th><td>وسيط أفضل 10 عروض مفلترة لكل جهة على حدة. {BEST10_DEFINITION} وبجانبه في جدول اللقطة الكاملة وسيط كل العروض والربيعان والعدد قبل الفلتر وبعده وأدنى وأعلى عرض.</td></tr>
+    <tr><th scope="row">العلاوة والتقريب</th><td>(وسيط الجهة − متوسط الرسمي المرجعي) ÷ متوسط الرسمي × 100 لكل جهة وحدها، تُحسب من الوسيط غير المقرَّب ثم تُقرَّب لمنزلة عشرية واحدة، فإعادة الحساب من الوسيط المعروض بمنزلتين قد تختلف بجزء من المئة؛ والتقريب نصف-لأعلى في اللقطات التالية.</td></tr>
+    <tr><th scope="row">الرسمي المرجعي</th><td>{fmt(off['mid_syp_per_usd'])} ليرة جديدة (متوسط شراء المصرف {fmt(off['buy_syp_per_usd'])} / مبيع المصرف {fmt(off['sell_syp_per_usd'])}), نشرة {ar_date(off['bulletin_date'])}.</td></tr>
+    <tr><th scope="row">فحص الوحدة</th><td>سعر خارج 50–500 ليرة جديدة يُرفض ويُعدّ، ولا يُقسم على 100 أبداً؛ خطأ الوحدة لا يُصلَح بصمت.</td></tr>
+    <tr><th scope="row">متى نثق بالرقم</th><td>20 عرضاً مفلتراً فأكثر لكل جهة لثقة عادية، و10–19 عيّنة صغيرة موسومة، وأقل من 10 لا رقم رئيسياً بل فجوة موثّقة؛ ولا مجال ثقة إحصائي محسوب.</td></tr>
+    <tr><th scope="row">ما يُحفظ</th><td>لا أسماء معلنين ولا أرقام إعلانات ولا ملف خام من المنصة؛ لكن قائمة أسعار العروض المفلترة مرتّبة محفوظة في ملف أحدث لقطة لرسم التوزيع، فيمكن إعادة حساب الوسائط والعلاوات منها، ولا يمكن إعادة بناء التصفية من عروض ما قبل الفلتر.</td></tr>
+    <tr><th scope="row">سقف التصفح</th><td>حتى 100 عرض مفلتر لكل جهة (5 صفحات × 20)؛ أي لقطة تبلغ السقف تُوسم مقصوصة ولا تُقدَّم كاملة.</td></tr>
+    <tr><th scope="row">وتيرة الرصد</th><td>مجدولة كل 6 ساعات عبر GitHub Actions؛ الجدولة قد تتأخر أو تسقط، وفشل السحب يكتب فجوة موثقة، وغياب نقطة لا يعني غياب سوق.</td></tr>
   </table>
   <p class="caption">صفحة المصرف المسحوبة تحمل شريط «نسخة تجريبية — ليست الموقع الحكومي الرسمي»؛
   و{official_secondary_note(off)}. المصدر المسحوب:
