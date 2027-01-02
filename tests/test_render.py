@@ -1,10 +1,13 @@
 """اختبارات مولّد الصفحة بلا شبكة: محور بلا قصّ ولا مستقبل، تسميات داخل
 الرسم، وقطع الخط عند أي فجوة."""
 import copy
+import csv
 import json
 import os
 import re
+import shutil
 import sys
+import tempfile
 import unittest
 from datetime import datetime
 
@@ -173,6 +176,57 @@ class TestEarlySeriesPointsWithoutLine(unittest.TestCase):
                 n, "25 كانون الأول 2026", span) == ""
             self.assertEqual(banner_gone, render.series_mature(n, span),
                              (n, span))
+
+
+class TestEarlyBannerReferenceNeverDangles(unittest.TestCase):
+    """إحالة «تنبيه أول الطريق أعلاه» لا تظهر إلا والتنبيه نفسه فوقها
+    في الصفحة المولّدة كاملة، لا في الدالة وحدها."""
+
+    def _build_page(self, banner_override=None):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        os.makedirs(os.path.join(tmp, "data"))
+        shutil.copy(os.path.join(ROOT, "data/latest.json"),
+                    os.path.join(tmp, "data/latest.json"))
+        # سلسلة اصطناعية غير ناضجة حتماً: لقطتان بيومين، مهما تقدم التاريخ.
+        fields = ["timestamp_utc", "status", "user_buy_median_best10_syp",
+                  "user_buy_premium_pct", "user_sell_median_best10_syp",
+                  "user_sell_premium_pct", "official_mid_syp",
+                  "official_bulletin_date"]
+        with open(os.path.join(tmp, "data/series.csv"), "w",
+                  encoding="utf-8", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=fields)
+            writer.writeheader()
+            for ts in ("2026-12-25T06:58:46Z", "2026-12-26T06:58:46Z"):
+                writer.writerow({
+                    "timestamp_utc": ts, "status": "low_confidence",
+                    "user_buy_median_best10_syp": "146.45",
+                    "user_buy_premium_pct": "8.89",
+                    "user_sell_median_best10_syp": "141.21",
+                    "user_sell_premium_pct": "4.99",
+                    "official_mid_syp": "134.5",
+                    "official_bulletin_date": "2026-12-23"})
+        old_root, old_banner = render.ROOT, render.early_series_banner
+        render.ROOT = tmp
+        if banner_override is not None:
+            render.early_series_banner = banner_override
+        try:
+            render.main()
+        finally:
+            render.ROOT, render.early_series_banner = old_root, old_banner
+        with open(os.path.join(tmp, "index.html"), encoding="utf-8") as f:
+            return f.read()
+
+    def test_banner_present_above_its_reference(self):
+        page = self._build_page()
+        banner_at = page.index('<p class="warn early-banner">')
+        self.assertIn("ما زلنا في أول الطريق", page)
+        self.assertLess(banner_at, page.index("تنبيه أول الطريق أعلاه"))
+
+    def test_no_reference_when_banner_absent(self):
+        page = self._build_page(banner_override=lambda *a: "")
+        self.assertNotIn('<p class="warn early-banner">', page)
+        self.assertNotIn("تنبيه أول الطريق أعلاه", page)
 
 
 class TestOfficialSecondarySourcesWording(unittest.TestCase):
