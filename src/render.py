@@ -723,11 +723,14 @@ def main():
             series_note = (f"{snapshots_count_text(n_points)} {published_word} حتى الآن. الخط ينقطع عند أي صف "
                            f"فجوة رصد أو عيّنة غير كافية في السلسلة، ولا يُوصل فوقه.")
         else:
+            # الإحالة إلى التنبيه مشروطة بوجوده الفعلي في الصفحة لا بإعادة
+            # حساب النضج وحده، فلا تبقى إحالة معلقة إن تغيّر منطق التنبيه.
+            banner_ref = ("وهي العتبة نفسها التي يختفي عندها تنبيه أول الطريق أعلاه، "
+                          if early_banner else "")
             series_note = (f"{snapshots_count_text(n_points)} {published_word} حتى الآن، مرسومة نقاطاً غير "
                            f"موصولة بخط عمداً: لا خط قبل أن تمتد السلسلة "
                            f"{EARLY_SERIES_MIN_SPAN_DAYS} يوماً على الأقل وتبلغ "
-                           f"{EARLY_SERIES_MIN_POINTS} لقطة منشورة، وهي العتبة نفسها التي يختفي "
-                           f"عندها تنبيه أول الطريق أعلاه، حتى لا يوحي الرسم باتجاه لم تكتمل "
+                           f"{EARLY_SERIES_MIN_POINTS} لقطة منشورة، {banner_ref}حتى لا يوحي الرسم باتجاه لم تكتمل "
                            f"أسابيعه بعد. الأرقام نفسها في الجدول أسفل الرسم.")
     else:
         series_chart = ""
@@ -812,6 +815,14 @@ def main():
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>علاوتا شراء وبيع USDT المعلنتان على Binance مقابل السعر الرسمي السوري</title>
 <meta name="description" content="وسيط أسعار عروض USDT المعلنة على Binance P2P بالليرة السورية الجديدة، لشراء المستخدم وبيعه منفصلين، مقارنة بمتوسط نشرة مصرف سوريا المركزي. عروض معلنة لا صفقات منفذة.">
+<link rel="canonical" href="https://fahad0samara.github.io/Syrian-USDT-Premium-Indicator/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="علاوتا شراء وبيع USDT المعلنتان على Binance مقابل السعر الرسمي السوري">
+<meta property="og:description" content="وسيط أسعار عروض USDT المعلنة على Binance P2P بالليرة السورية الجديدة، لشراء المستخدم وبيعه منفصلين، مقارنة بمتوسط نشرة مصرف سوريا المركزي. عروض معلنة لا صفقات منفذة.">
+<meta property="og:url" content="https://fahad0samara.github.io/Syrian-USDT-Premium-Indicator/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="علاوتا شراء وبيع USDT المعلنتان على Binance مقابل السعر الرسمي السوري">
+<meta name="twitter:description" content="وسيط أسعار عروض USDT المعلنة على Binance P2P بالليرة السورية الجديدة، لشراء المستخدم وبيعه منفصلين، مقارنة بمتوسط نشرة مصرف سوريا المركزي. عروض معلنة لا صفقات منفذة.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
