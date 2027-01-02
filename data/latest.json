@@ -10,18 +10,17 @@
   "trans_amount_syp": 15000,
   "endpoint": "https://www.binance.com/bapi/c2c/v2/friendly/c2c/adv/search",
   "official": {
-    "mid_syp_per_usd": 134.5,
-    "buy_syp_per_usd": 134.0,
-    "sell_syp_per_usd": 135.0,
-    "bulletin_date": "2026-12-23",
+    "bulletin_date": "2026-12-30",
+    "buy_sell_source_url": "https://cb.gov.sy/en/fx/4",
+    "buy_syp_per_usd": 137.5,
+    "mid_syp_per_usd": 138.0,
+    "note": "نشرة 2026-12-30 من أرشيف المصرف كما فُحص في 2027-01-02؛ الوسطي ثابت 138.00 من 27 حتى 30 كانون الأول 2026، ولا نشرة بعد 2026-12-30 حتى فحص 2027-01-02.",
+    "secondary_sources": [],
+    "sell_syp_per_usd": 138.5,
     "source_name": "نشرة مصرف سوريا المركزي (متوسط شراء/مبيع)",
     "source_url": "https://cb.gov.sy/en/fx/2",
-    "source_warning": "صفحة المصرف المسحوبة تحمل شريط «نسخة تجريبية — ليست الموقع الحكومي الرسمي»؛ الرقم نفسه منقول أيضاً عن مصدرين ثانويين روابطهما أدناه، واستقلالهما غير مثبت فاتفاقهما ليس تأكيداً مستقلاً، ويُعرض مع تاريخ النشرة وعمرها دائماً لا كسعر يومي مفترض.",
-    "secondary_sources": [
-      "https://sp-today.com/news/syria-central-bank-raises-official-dollar-rate-134-nov-2026",
-      "https://www.economics360.net/article.php?id=1718"
-    ],
-    "verified_on": "2026-12-25"
+    "source_warning": "صفحة المصرف المسحوبة تحمل شريط «نسخة تجريبية — ليست الموقع الحكومي الرسمي»؛ تاريخ النشرة تاريخ يوم، ووقت نشرها/سريانها داخل اليوم غير موثق عندنا.",
+    "verified_on": "2027-01-02"
   },
   "user_buy": {
     "direction": "user_buy",
@@ -36,8 +35,8 @@
     "min_filtered_syp": 144.89,
     "max_filtered_syp": 154.32,
     "best_price_syp_labelled": 144.89,
-    "premium_pct": 8.1004,
-    "premium_median_all_pct": 11.145,
+    "premium_pct": 5.3587,
+    "premium_median_all_pct": 8.3261,
     "payment_method_offer_counts": {
       "ShamCash": 22,
       "WesternUnion": 1
@@ -88,8 +87,8 @@
     "min_filtered_syp": 130.7,
     "max_filtered_syp": 144.82,
     "best_price_syp_labelled": 144.82,
-    "premium_pct": 7.119,
-    "premium_median_all_pct": 5.6877,
+    "premium_pct": 4.4022,
+    "premium_median_all_pct": 3.0072,
     "payment_method_offer_counts": {
       "ShamCash": 31,
       "SpecificBank": 1,
@@ -138,5 +137,49 @@
     "page_cap_reached": false
   },
   "spread_pct_of_sell_median": 0.9162,
-  "error": null
+  "error": null,
+  "correction": {
+    "correction_date": "2027-01-02",
+    "reason": "المقام الأصلي لم يكن آخر نشرة بتاريخ اللقطة أو قبله؛ أُعيد الحساب بقاعدة المقام المؤرخ (منهجية 1.1)",
+    "original_official": {
+      "mid_syp_per_usd": 134.5,
+      "buy_syp_per_usd": 134.0,
+      "sell_syp_per_usd": 135.0,
+      "bulletin_date": "2026-12-23",
+      "source_name": "نشرة مصرف سوريا المركزي (متوسط شراء/مبيع)",
+      "source_url": "https://cb.gov.sy/en/fx/2",
+      "source_warning": "صفحة المصرف المسحوبة تحمل شريط «نسخة تجريبية — ليست الموقع الحكومي الرسمي»؛ الرقم نفسه منقول أيضاً عن مصدرين ثانويين روابطهما أدناه، واستقلالهما غير مثبت فاتفاقهما ليس تأكيداً مستقلاً، ويُعرض مع تاريخ النشرة وعمرها دائماً لا كسعر يومي مفترض.",
+      "secondary_sources": [
+        "https://sp-today.com/news/syria-central-bank-raises-official-dollar-rate-134-nov-2026",
+        "https://www.economics360.net/article.php?id=1718"
+      ],
+      "verified_on": "2026-12-25"
+    },
+    "corrected_official": {
+      "bulletin_date": "2026-12-30",
+      "buy_sell_source_url": "https://cb.gov.sy/en/fx/4",
+      "buy_syp_per_usd": 137.5,
+      "mid_syp_per_usd": 138.0,
+      "note": "نشرة 2026-12-30 من أرشيف المصرف كما فُحص في 2027-01-02؛ الوسطي ثابت 138.00 من 27 حتى 30 كانون الأول 2026، ولا نشرة بعد 2026-12-30 حتى فحص 2027-01-02.",
+      "secondary_sources": [],
+      "sell_syp_per_usd": 138.5,
+      "source_name": "نشرة مصرف سوريا المركزي (متوسط شراء/مبيع)",
+      "source_url": "https://cb.gov.sy/en/fx/2",
+      "source_warning": "صفحة المصرف المسحوبة تحمل شريط «نسخة تجريبية — ليست الموقع الحكومي الرسمي»؛ تاريخ النشرة تاريخ يوم، ووقت نشرها/سريانها داخل اليوم غير موثق عندنا.",
+      "verified_on": "2027-01-02"
+    },
+    "original_premiums": {
+      "user_buy": {
+        "premium_pct": 8.1004,
+        "premium_median_all_pct": 11.145
+      },
+      "user_sell": {
+        "premium_pct": 7.119,
+        "premium_median_all_pct": 5.6877
+      }
+    },
+    "recomputation_basis": "filtered_prices_syp_sorted",
+    "series_note": "denominator_correction_2027-01-02: bulletin 2026-12-23 mid 134.5 -> bulletin 2026-12-30 mid 138.0; basis=filtered_prices_syp_sorted; original premiums preserved"
+  },
+  "official_status": "last_bulletin_on_or_before_snapshot_date"
 }

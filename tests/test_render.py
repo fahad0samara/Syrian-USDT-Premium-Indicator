@@ -180,16 +180,29 @@ class TestOfficialSecondarySourcesWording(unittest.TestCase):
     مثبت، والروابط الفعلية من بيانات اللقطة ظاهرة بأسمائها."""
 
     def test_note_honest_and_linked(self):
-        snap = load_snap()
-        note = render.official_secondary_note(snap["official"])
+        # نشرة بمصدرين ثانويين: منقول عنهما لا مؤكد، بروابطهما الفعلية
+        off = {"secondary_sources": [
+            "https://sp-today.com/news/syria-central-bank-raises-official-dollar-rate-134-nov-2026",
+            "https://www.economics360.net/article.php?id=1718"],
+            "verified_on": "2026-12-25"}
+        note = render.official_secondary_note(off)
         self.assertIn("منقول أيضاً عن مصدرين ثانويين", note)
         self.assertIn("استقلالهما غير مثبت", note)
         self.assertIn("ليس تأكيداً مستقلاً", note)
         self.assertNotIn("مؤكد", note)
-        for url in snap["official"]["secondary_sources"]:
+        for url in off["secondary_sources"]:
             self.assertIn(f'href="{url}"', note)
         self.assertIn("SP Today", note)
         self.assertIn("الاقتصاد 360", note)
+
+    def test_note_no_secondary_source_not_borrowed(self):
+        # نشرة 2026-12-27 بلا مصدر ثانوي عندنا: يُقال ذلك، لا تُستعار
+        # مصدري نشرة 2026-12-23
+        off = {"secondary_sources": [], "verified_on": "2027-01-02"}
+        note = render.official_secondary_note(off)
+        self.assertIn("لا مصدر ثانوي", note)
+        self.assertNotIn("SP Today", note)
+        self.assertEqual(render.official_secondary_note(None), "")
 
     def test_best10_definition_on_page_text(self):
         self.assertIn("أرخص 10 عروض مفلترة لشراء المستخدم",
@@ -233,6 +246,64 @@ class TestLinkTouchTarget(unittest.TestCase):
         self.assertIsNotNone(rule)
         self.assertIn("display:inline-block", rule.group(1))
         self.assertIn("min-height:44px", rule.group(1))
+
+
+class TestPaymentTotalNote(unittest.TestCase):
+    def test_equal_total_not_claimed_greater(self):
+        # لقطة 2027-01-01 الحية: شراء 22+1=23 من 23 مفلترة.
+        note = render.payment_total_note(23, 23)
+        self.assertIn("يساوي", note)
+        self.assertNotIn("أكبر من", note)
+
+    def test_greater_total_explained(self):
+        note = render.payment_total_note(33, 31)
+        self.assertIn("المجموع 33 أكبر من 31", note)
+        smaller = render.payment_total_note(10, 15)
+        self.assertIn("المجموع 10 أصغر من 15", smaller)
+        self.assertIn("بلا طريقة دفع مسجلة", smaller)
+
+
+class TestDenominatorBesidePremiumAndCorrection(unittest.TestCase):
+    OFFICIAL_138 = {"mid_syp_per_usd": 138.0, "buy_syp_per_usd": 137.5,
+                    "sell_syp_per_usd": 138.5, "bulletin_date": "2026-12-27"}
+
+    def test_denominator_value_and_date_beside_premium(self):
+        html = render.premium_with_count(4.5036, 15, "premium",
+                                         official=self.OFFICIAL_138)
+        self.assertIn("+4.5%", html)
+        self.assertIn("مقامها الرسمي 138.00", html)
+        self.assertIn("نشرة 27 كانون الأول 2026", html)
+        self.assertLess(html.index("+4.5%"), html.index("138.00"))
+
+    def test_correction_announcement_shows_original_and_corrected(self):
+        snap = {
+            "timestamp_utc": "2026-12-27T05:36:35Z",
+            "user_buy": {"premium_pct": 4.5036},
+            "user_sell": {"premium_pct": 2.9094},
+            "correction": {
+                "correction_date": "2027-01-02",
+                "original_official": {"mid_syp_per_usd": 134.5,
+                                      "bulletin_date": "2026-12-23"},
+                "corrected_official": self.OFFICIAL_138,
+                "original_premiums": {
+                    "user_buy": {"premium_pct": 7.223},
+                    "user_sell": {"premium_pct": 5.5874}},
+            },
+        }
+        note = render.correction_note(snap, [])
+        self.assertIn("تصحيح معلن بتاريخ 2 كانون الثاني 2027", note)
+        self.assertIn("+7.2%", note)   # الأصلية محفوظة في الإعلان
+        self.assertIn("+5.6%", note)
+        self.assertIn("+4.5%", note)   # والمصححة بجانبها
+        self.assertIn("+2.9%", note)
+        self.assertIn("134.50", note)
+        self.assertIn("138.00", note)
+        self.assertIn("لم تُكتب صامتاً", note)
+
+    def test_no_correction_no_announcement(self):
+        self.assertEqual(render.correction_note({}, []), "")
+        self.assertEqual(render.correction_note(
+            {}, [{"premium_correction_date": ""}]), "")
 
 
 if __name__ == "__main__":
