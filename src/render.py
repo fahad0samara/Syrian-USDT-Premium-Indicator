@@ -171,6 +171,18 @@ def early_series_banner(n_points, first_date, span_days):
     return f'<p class="warn early-banner">{body}</p>'
 
 
+def payment_total_note(total, n_filtered):
+    """شرح مجموع عدّادات طرق الدفع بما ينطبق فعلاً: لا ندّعي أنه أكبر
+    من عدد العروض إلا إذا كان أكبر؛ عند التساوي نقول إنه يساويه."""
+    if total > n_filtered:
+        return (f"المجموع {total} أكبر من {n_filtered} "
+                "لأن العرض الواحد قد يقبل أكثر من طريقة.")
+    if total < n_filtered:
+        return (f"المجموع {total} أصغر من {n_filtered} "
+                "لأن بعض العروض بلا طريقة دفع مسجلة.")
+    return f"المجموع {total} يساوي عدد العروض المفلترة في هذه الجهة."
+
+
 # تعريف «أفضل 10» حيث يظهر الرقم الرئيسي وفي جدول المنهجية، بصياغة واحدة.
 BEST10_DEFINITION = (
     "«أفضل 10» تعني أرخص 10 عروض مفلترة لشراء المستخدم، وأعلى 10 عروض "
@@ -195,20 +207,67 @@ def secondary_sources_html(off):
 
 def official_secondary_note(off):
     """صياغة صادقة واحدة لمصدر الرقم الرسمي، في الشريط وقسم المنهجية:
-    منقول عن مصدرين ثانويين، لا مؤكد منهما، واستقلالهما غير مثبت."""
+    منقول عن مصدرين ثانويين إن وجدا لهذه النشرة، لا مؤكد منهما،
+    واستقلالهما غير مثبت؛ ونشرة بلا مصدر ثانوي عندنا يُقال ذلك عنها
+    صراحة بدل استعارة مصدري نشرة أخرى."""
+    if not off:
+        return ""
     links = secondary_sources_html(off)
-    named = f" ({links})" if links else ""
-    return (f"الرقم نفسه منقول أيضاً عن مصدرين ثانويين{named}، واستقلالهما "
+    if not links:
+        return (f"لا مصدر ثانوي منقول عندنا لهذه النشرة؛ الرقم من أرشيف "
+                f"نشرات المصرف كما فُحص في {ar_date(off['verified_on'])}")
+    return (f"الرقم نفسه منقول أيضاً عن مصدرين ثانويين ({links})، واستقلالهما "
             f"غير مثبت، فاتفاقهما ليس تأكيداً مستقلاً")
 
 
-def premium_with_count(premium_pct, n_filtered, css_class):
-    """العلاوة الكبيرة وجنبها مباشرة عدد العروض اللي طلعت منها،
-    حتى ما ينقرأ الرقم بلا حجم عيّنته."""
+def premium_with_count(premium_pct, n_filtered, css_class, official=None):
+    """العلاوة الكبيرة وجنبها مباشرة عدد العروض اللي طلعت منها وقيمة
+    مقامها وتاريخ نشرته، حتى ما ينقرأ الرقم بلا حجم عيّنته ولا مقامه."""
+    denominator = ""
+    if official:
+        denominator = (f'<p class="offers-count">مقامها الرسمي '
+                       f'{fmt(official["mid_syp_per_usd"])}، نشرة '
+                       f'{ar_date(official["bulletin_date"])}</p>')
     return (f'<div class="premium-row">'
             f'<p class="{css_class}" dir="ltr">{fmt_pct(premium_pct)}</p>'
             f'<p class="offers-count">أفضل 10 من {n_filtered} عرضاً مفلتراً</p>'
+            f'{denominator}'
             f'</div>')
+
+
+def correction_note(snap, series):
+    """إعلان تصحيح مقام مؤرخ إن وجد في اللقطة أو السلسلة: القيم الأصلية
+    والمصححة معاً في مكان الرقم، لا استبدال صامت في التاريخ."""
+    correction = snap.get("correction") or {}
+    corrected_rows = [r for r in series if r.get("premium_correction_date")]
+    if not correction and not corrected_rows:
+        return ""
+    if correction:
+        orig_off = correction.get("original_official") or {}
+        new_off = correction.get("corrected_official") or {}
+        originals = correction.get("original_premiums") or {}
+        buy, sell = snap.get("user_buy") or {}, snap.get("user_sell") or {}
+        return (f'<p class="warn">تصحيح معلن بتاريخ '
+                f'{ar_date(correction["correction_date"])}: لقطة '
+                f'{ar_date(snap["timestamp_utc"][:10])} كانت محسوبة على نشرة '
+                f'{ar_date(orig_off["bulletin_date"])} '
+                f'({fmt(orig_off["mid_syp_per_usd"])}) فأعطت '
+                f'{fmt_pct(originals["user_buy"]["premium_pct"])} شراءً و'
+                f'{fmt_pct(originals["user_sell"]["premium_pct"])} بيعاً؛ '
+                f'بآخر نشرة بتاريخ اللقطة أو قبله، نشرة '
+                f'{ar_date(new_off["bulletin_date"])} '
+                f'({fmt(new_off["mid_syp_per_usd"])} شراء المصرف '
+                f'{fmt(new_off["buy_syp_per_usd"])} / مبيعه '
+                f'{fmt(new_off["sell_syp_per_usd"])})، تصبح '
+                f'{fmt_pct(buy.get("premium_pct"))} و'
+                f'{fmt_pct(sell.get("premium_pct"))}. القيم الأصلية محفوظة '
+                f'في بيانات اللقطة والسلسلة، ولم تُكتب صامتاً. '
+                f'وقت سريان نشرة اليوم نفسه داخل اليوم غير موثق عندنا، '
+                f'فالمقارنة بقاعدة التاريخ لا بادعاء أنها سبقت ساعة الرصد.</p>')
+    dates = sorted({r["premium_correction_date"] for r in corrected_rows})
+    return (f'<p class="warn">تصحيح مقام معلن بتاريخ '
+            f'{ar_date(dates[-1])} على {len(corrected_rows)} من لقطات '
+            f'السلسلة؛ علاواتها الأصلية محفوظة في بيانات السلسلة.</p>')
 
 
 # ---------- رسوم SVG من البيانات ----------
@@ -418,13 +477,21 @@ def main():
 
     # عمر النشرة وحساسية المقام، محسوبة من البيانات لا مكتوبة يدوياً
     snap_day = datetime.strptime(snap["timestamp_utc"][:10], "%Y-%m-%d").date()
-    bulletin_day = datetime.strptime(off["bulletin_date"], "%Y-%m-%d").date()
-    bulletin_age = (snap_day - bulletin_day).days
-    age_txt = bulletin_age_text(bulletin_age)
+    if off:
+        bulletin_day = datetime.strptime(off["bulletin_date"], "%Y-%m-%d").date()
+        age_txt = bulletin_age_text((snap_day - bulletin_day).days)
+    else:
+        age_txt = ""
+    correction_html = correction_note(snap, series)
     cap_note = page_cap_note(snap)
 
-    if gap or insufficient:
-        reason = html.escape(snap.get("error") or "عدد العروض المفلترة أدنى من حد النشر (10 لكل جهة)")
+    if gap or insufficient or not off:
+        if not off and not gap and not insufficient:
+            reason = ("لا نشرة رسمية في جدول النشرات بتاريخ اللقطة أو قبله، "
+                      "ونشرة مستقبلية لا تُستعمل مقاماً؛ لذلك لا علاوة لهذه "
+                      "اللقطة (غياب لا صفر)")
+        else:
+            reason = html.escape(snap.get("error") or "عدد العروض المفلترة أدنى من حد النشر (10 لكل جهة)")
         headline = f"""
         <section class="headline gap-box">
           {early_banner}
@@ -433,6 +500,7 @@ def main():
           <p>تعذّر إصدار علاوة يُعتدّ بها في هذه اللقطة. السبب الموثّق: <span dir="ltr">{reason}</span>.
           غياب الرقم لا يعني ثبات العلاوة ولا تطابقها مع السعر الرسمي، ولن نعرض رقماً قديماً على أنه اليوم.</p>
           {cap_note}
+          {correction_html}
           <p class="coverage">لقطاتنا المنشورة: {n_points}، بدأت {first_date}. التحديث مجدول كل 6 ساعات عبر GitHub Actions،
           لكن GitHub قد يؤخر الجدولة أو يسقطها؛ وقت آخر لقطة أعلاه هو المرجع، وغياب نقطة فجوة رصد لا غياب سوق.
           تنزيل البيانات: <a href="data/series.csv">سلسلة اللقطات بصيغة CSV</a> ·
@@ -463,13 +531,13 @@ def main():
           <div class="strip">
             <div class="strip-main">
               <p class="metric-label">علاوة شراء المستخدم لـ USDT المعلنة على Binance</p>
-              {premium_with_count(buy['premium_pct'], buy['n_filtered'], "premium")}
+              {premium_with_count(buy['premium_pct'], buy['n_filtered'], "premium", official=off)}
               <p class="strip-sub">وسيط أفضل 10 عروض (أرخصها شراءً للمستخدم): <b dir="ltr">{fmt(buy['median_best10_syp'])}</b> ليرة جديدة لكل USDT<br>
               (عروض تقبل طلباً بـ15,000 ليرة)</p>
             </div>
             <div class="strip-side strip-sell">
               <p class="metric-label">علاوة بيع المستخدم لـ USDT المعلنة على Binance</p>
-              {premium_with_count(sell['premium_pct'], sell['n_filtered'], "premium-2")}
+              {premium_with_count(sell['premium_pct'], sell['n_filtered'], "premium-2", official=off)}
               <p class="strip-sub">وسيط أفضل 10 عروض (أعلاها بيعاً للمستخدم): <b dir="ltr">{fmt(sell['median_best10_syp'])}</b> ليرة جديدة<br>
               (عروض تقبل طلباً بـ15,000 ليرة)</p>
             </div>
@@ -483,9 +551,10 @@ def main():
           <p class="when">بدأ الرصد {when}، وسُحبت الجهتان تباعاً خلال اللقطة نفسها.</p>
           {conf_note}
           {cap_note}
-          <p class="official-note">النشرة {age_txt}، وصفحة المصرف المسحوبة موسومة بأنها «نسخة تجريبية —
-          ليست الموقع الحكومي الرسمي»؛ و{official_secondary_note(off)}.
-          المقام متوسط شراء المصرف ومبيعه؛ مقابل سعر مبيع المصرف وحده ({fmt(off['sell_syp_per_usd'])})
+          {correction_html}
+          <p class="official-note">النشرة {age_txt}؛ {html.escape(off.get('source_warning') or '')}؛
+          و{official_secondary_note(off)}.
+          المقام آخر نشرة بتاريخ اللقطة أو قبله، وهو متوسط شراء المصرف ومبيعه؛ مقابل سعر مبيع المصرف وحده ({fmt(off['sell_syp_per_usd'])})
           تصبح العلاوتان {fmt_pct(sens_buy)} و{fmt_pct(sens_sell)}.</p>
           <p class="coverage">لقطاتنا: {n_points} حتى الآن، بدأت {first_date}. التحديث مجدول كل 6 ساعات عبر GitHub Actions وقد يتأخر أو يسقط؛ وقت آخر لقطة هو المرجع.
           تنزيل البيانات: <a href="data/series.csv">سلسلة اللقطات بصيغة CSV</a> ·
@@ -561,11 +630,12 @@ def main():
                          f"<td dir='ltr' class='num-col'>{v}</td>{med_cell}</tr>")
             total = sum(side["payment_method_offer_counts"].values())
             med_head = '<th scope="col">وسيط أسعارها</th>' if medians else ""
+            total_note = payment_total_note(total, side["n_filtered"])
             return f"""<div>
             <table class="pay"><caption>{caption}</caption>
             <thead><tr><th scope="col">طريقة الدفع</th><th scope="col">عروض</th>{med_head}</tr></thead>
             <tbody>{rows}</tbody></table>
-            <p class="caption">المجموع {total} أكبر من {side['n_filtered']} لأن العرض الواحد قد يقبل أكثر من طريقة.</p>
+            <p class="caption">{total_note}</p>
             </div>"""
 
         sham_buy = buy["payment_method_offer_counts"].get("ShamCash", 0)
@@ -606,7 +676,8 @@ def main():
   <p>كيف تقتبس الرقم: «وسيط أفضل 10 عروض شراء مستخدم لـ USDT المعلنة على Binance P2P بمبلغ
   15,000 ليرة جديدة ({quote_parenthetical(buy, snap['status'], when_short)}) بلغ {fmt(buy['median_best10_syp'])} ليرة جديدة، أي {fmt_pct(buy['premium_pct'])} فوق
   متوسط نشرة مصرف سوريا المركزي بتاريخ {ar_date(off['bulletin_date'])}
-  ({fmt(off['mid_syp_per_usd'])} ليرة جديدة؛ صفحة المصرف المسحوبة موسومة نسخة تجريبية).
+  ({fmt(off['mid_syp_per_usd'])} ليرة جديدة، آخر نشرة بتاريخ اللقطة أو قبله؛
+  تحذير مصدرها في أعلى الصفحة).
   عروض معلنة لا صفقات منفّذة».</p>"""
 
     # شرح الجهتين والمثال والفارق (بعد الرقم والرسم)
@@ -671,12 +742,18 @@ def main():
         if (r.get("user_buy_page_cap_reached") in ("1", "true", "True")
                 or r.get("user_sell_page_cap_reached") in ("1", "true", "True")):
             status_ar += " — مقصوصة بسقف التصفح"
+        if r.get("premium_correction_date"):
+            status_ar += f" — مقام مصحح {r['premium_correction_date']}"
+        # قيمة المقام وتاريخ نشرته بجانب علاوتي كل صف، لا في الشريط وحده
+        official_cell = (f"{fmt(r['official_mid_syp'])} ({r['official_bulletin_date']})"
+                         if r.get("official_mid_syp") else "لا نشرة سابقة")
         rows_html += (f"<tr><td dir='ltr'>{r['timestamp_utc'][:16].replace('T', ' ')}</td>"
                       f"<td>{status_ar}</td>"
                       f"<td dir='ltr'>{fmt(r['user_buy_median_best10_syp'])}</td>"
                       f"<td dir='ltr'>{fmt_pct(r['user_buy_premium_pct'])}</td>"
                       f"<td dir='ltr'>{fmt(r['user_sell_median_best10_syp'])}</td>"
-                      f"<td dir='ltr'>{fmt_pct(r['user_sell_premium_pct'])}</td></tr>")
+                      f"<td dir='ltr'>{fmt_pct(r['user_sell_premium_pct'])}</td>"
+                      f"<td dir='ltr'>{official_cell}</td></tr>")
 
     series_section = f"""
         <section>
@@ -685,9 +762,9 @@ def main():
           {series_chart}
           <div class="table-wrap">
           <table class="snapshots">
-            <caption>آخر اللقطات (الأحدث أولاً، بدء الرصد بتوقيت غرينتش؛ الرسمي وعدد العروض في الشريط وجدول اللقطة الكاملة أعلاه)</caption>
+            <caption>آخر اللقطات (الأحدث أولاً، بدء الرصد بتوقيت غرينتش؛ عمود الرسمي قيمة المقام وتاريخ نشرته بجانب العلاوتين، وعدد العروض في الشريط وجدول اللقطة الكاملة أعلاه)</caption>
             <thead><tr><th scope="col">الرصد</th><th scope="col">الحالة</th><th scope="col">وسيط أفضل 10 شراء</th><th scope="col">علاوته</th>
-            <th scope="col">وسيط أفضل 10 بيع</th><th scope="col">علاوته</th></tr></thead>
+            <th scope="col">وسيط أفضل 10 بيع</th><th scope="col">علاوته</th><th scope="col">الرسمي (نشرة)</th></tr></thead>
             <tbody>{rows_html}</tbody>
           </table>
           </div>
@@ -828,12 +905,13 @@ footer{{border-top:2px solid var(--ink);margin-top:34px;padding-top:16px;
  table.full-snap td{{white-space:normal;padding:7px 5px}}
  table.snapshots{{min-width:0;table-layout:fixed;font-size:12.5px}}
  table.snapshots th,table.snapshots td{{padding:6px 4px;white-space:normal;overflow-wrap:break-word}}
- table.snapshots th:nth-child(1),table.snapshots td:nth-child(1){{width:24%}}
- table.snapshots th:nth-child(2),table.snapshots td:nth-child(2){{width:15%}}
+ table.snapshots th:nth-child(1),table.snapshots td:nth-child(1){{width:20%}}
+ table.snapshots th:nth-child(2),table.snapshots td:nth-child(2){{width:14%}}
  table.snapshots th:nth-child(3),table.snapshots td:nth-child(3),
- table.snapshots th:nth-child(5),table.snapshots td:nth-child(5){{width:18%}}
+ table.snapshots th:nth-child(5),table.snapshots td:nth-child(5){{width:14%}}
  table.snapshots th:nth-child(4),table.snapshots td:nth-child(4),
- table.snapshots th:nth-child(6),table.snapshots td:nth-child(6){{width:12.5%}}
+ table.snapshots th:nth-child(6),table.snapshots td:nth-child(6){{width:11%}}
+ table.snapshots th:nth-child(7),table.snapshots td:nth-child(7){{width:16%}}
 }}
 </style>
 </head>
@@ -861,16 +939,14 @@ footer{{border-top:2px solid var(--ink);margin-top:34px;padding-top:16px;
     <tr><th scope="row">ما لا نفلتره</th><td>لا فلتر إضافي على نوع المعلن أو كونه تاجراً موثّقاً أو سجلّ إتمامه.</td></tr>
     <tr><th scope="row">الرقم الرئيسي</th><td>وسيط أفضل 10 عروض مفلترة لكل جهة على حدة. {BEST10_DEFINITION} وبجانبه في جدول اللقطة الكاملة وسيط كل العروض والربيعان والعدد قبل الفلتر وبعده وأدنى وأعلى عرض.</td></tr>
     <tr><th scope="row">العلاوة والتقريب</th><td>(وسيط الجهة − متوسط الرسمي المرجعي) ÷ متوسط الرسمي × 100 لكل جهة وحدها، تُحسب من الوسيط غير المقرَّب ثم تُقرَّب لمنزلة عشرية واحدة، فإعادة الحساب من الوسيط المعروض بمنزلتين قد تختلف بجزء من المئة؛ والتقريب نصف-لأعلى في اللقطات التالية.</td></tr>
-    <tr><th scope="row">الرسمي المرجعي</th><td>{fmt(off['mid_syp_per_usd'])} ليرة جديدة (متوسط شراء المصرف {fmt(off['buy_syp_per_usd'])} / مبيع المصرف {fmt(off['sell_syp_per_usd'])}), نشرة {ar_date(off['bulletin_date'])}.</td></tr>
+    <tr><th scope="row">الرسمي المرجعي</th><td>{(fmt(off['mid_syp_per_usd']) + ' ليرة جديدة (متوسط شراء المصرف ' + fmt(off['buy_syp_per_usd']) + ' / مبيع المصرف ' + fmt(off['sell_syp_per_usd']) + ')، نشرة ' + ar_date(off['bulletin_date']) + '؛ وهو آخر نشرة بتاريخ اللقطة أو قبله من جدول النشرات، ونشرة مستقبلية لا تُستعمل، وإن لا نشرة سابقة فلا علاوة.') if off else 'لا نشرة رسمية بتاريخ هذه اللقطة أو قبله في جدول النشرات؛ لذلك لا علاوة لها، ونشرة مستقبلية لا تُستعمل مقاماً.'}</td></tr>
     <tr><th scope="row">فحص الوحدة</th><td>سعر خارج 50–500 ليرة جديدة يُرفض ويُعدّ، ولا يُقسم على 100 أبداً؛ خطأ الوحدة لا يُصلَح بصمت.</td></tr>
     <tr><th scope="row">متى نثق بالرقم</th><td>20 عرضاً مفلتراً فأكثر لكل جهة لثقة عادية، و10–19 عيّنة صغيرة موسومة، وأقل من 10 لا رقم رئيسياً بل فجوة موثّقة؛ ولا مجال ثقة إحصائي محسوب.</td></tr>
     <tr><th scope="row">ما يُحفظ</th><td>لا أسماء معلنين ولا أرقام إعلانات ولا ملف خام من المنصة؛ لكن قائمة أسعار العروض المفلترة مرتّبة محفوظة في ملف أحدث لقطة لرسم التوزيع، فيمكن إعادة حساب الوسائط والعلاوات منها، ولا يمكن إعادة بناء التصفية من عروض ما قبل الفلتر.</td></tr>
     <tr><th scope="row">سقف التصفح</th><td>حتى 100 عرض مفلتر لكل جهة (5 صفحات × 20)؛ أي لقطة تبلغ السقف تُوسم مقصوصة ولا تُقدَّم كاملة.</td></tr>
     <tr><th scope="row">وتيرة الرصد</th><td>مجدولة كل 6 ساعات عبر GitHub Actions؛ الجدولة قد تتأخر أو تسقط، وفشل السحب يكتب فجوة موثقة، وغياب نقطة لا يعني غياب سوق.</td></tr>
   </table>
-  <p class="caption">صفحة المصرف المسحوبة تحمل شريط «نسخة تجريبية — ليست الموقع الحكومي الرسمي»؛
-  و{official_secondary_note(off)}. المصدر المسحوب:
-  <a href="{html.escape(off['source_url'], quote=True)}">صفحة نشرات المصرف</a>،
+  <p class="caption">{(html.escape(off.get('source_warning') or '') + '؛ و' + official_secondary_note(off) + '. المصدر المسحوب: <a href="' + html.escape(off['source_url'], quote=True) + '">صفحة نشرات المصرف</a>،') if off else 'لا نشرة سابقة لهذه اللقطة في جدول النشرات.'}
   وتفصيل مطابقة المصدرين في <a href="docs/methodology.md">المنهجية الكاملة</a>.{' ' + trade_type_note(snap) if trade_type_note(snap) else ''}</p>
   <h3>حدود لا يجوز تجاوزها في القراءة</h3>
   <ul>
@@ -884,10 +960,9 @@ footer{{border-top:2px solid var(--ink);margin-top:34px;padding-top:16px;
 </section>
 
 <footer>
-  <p>المصادر: عروض Binance P2P العامة؛ نشرة مصرف سوريا المركزي بتاريخ {ar_date(off['bulletin_date'])}
-  مع التحذير أعلاه؛ وسياق تشرين الثاني: P2PStat (2026)، تقرير سوق سوريا P2P، تشرين الثاني 2026،
+  <p>المصادر: عروض Binance P2P العامة؛ {('نشرة مصرف سوريا المركزي بتاريخ ' + ar_date(off['bulletin_date']) + ' مع التحذير أعلاه') if off else 'لا نشرة رسمية سابقة لهذه اللقطة'}؛ وسياق تشرين الثاني: P2PStat (2026)، تقرير سوق سوريا P2P، تشرين الثاني 2026،
   برخصة المشاع الإبداعي <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>، دون تعديل على القيم.
-  منهجية الإصدار 1.0 بتاريخ 25 كانون الأول 2026، والتفصيل في <a href="docs/methodology.md">المنهجية الكاملة</a>.</p>
+  منهجية الإصدار {snap['methodology_version']}، وقاعدة المقام المؤرخ (آخر نشرة بتاريخ اللقطة أو قبله) من الإصدار 1.1 بتاريخ 2 كانون الثاني 2027، والتفصيل في <a href="docs/methodology.md">المنهجية الكاملة</a>.</p>
 {quote_section}
   <p>الترخيص: كود المشروع برخصة MIT. أما قيم عروض Binance المشتقة فلا ندّعي حقاً فيها ولا نمنح
   رخصة عليها؛ حق إعادة نشرها غير محسوم، والصفحة بحثية غير تجارية، فلا تُقتبس تجارياً حتى يُحسم

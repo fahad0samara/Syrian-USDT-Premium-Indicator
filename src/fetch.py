@@ -19,8 +19,11 @@
   أعلى بيعاً للمستخدم). يُنشر معه دائماً وسيط كل المفلترة والربيعان والعدد
   قبل الفلتر وبعده وأدنى/أعلى مفلتر وأفضل سعر موسوماً وعدّادات الدفع
   ووسيط أسعار كل طريقة دفع.
-- العلاوة لكل اتجاه على حدة مقابل متوسط السعر الرسمي المرجعي الموثق أدناه،
-  تُحسب من الوسيط غير المقرَّب ثم تُقرَّب نصف-لأعلى.
+- العلاوة لكل اتجاه على حدة مقابل متوسط آخر نشرة رسمية بتاريخ اللقطة
+  (UTC) أو قبله من جدول data/official_bulletins.json، تُحسب من الوسيط
+  غير المقرَّب ثم تُقرَّب نصف-لأعلى. نشرة مستقبلية لا تُستعمل أبداً،
+  وإن لم توجد نشرة سابقة فلا علاوة (غياب لا صفر). تاريخ المقام وقيمته
+  يُحفظان بجانب العلاوة في كل لقطة وصف سلسلة.
 - فحص الوحدة: المنصة تسمي العملة SYP، ونعامل الأسعار كليرة جديدة لأن
   مستواها يطابق الوحدة الجديدة؛ سعر خارج 50-500 يُرفض ويُعدّ، ولا يُقسم
   على 100 أبداً.
@@ -42,7 +45,10 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from decimal import ROUND_HALF_UP, Decimal
 
-METHODOLOGY_VERSION = "1.0"
+# 1.1 (2027-01-02): مقام مؤرخ بقاعدة آخر نشرة ≤ تاريخ اللقطة، بعد اكتشاف
+# نشرة 2026-12-27 بوسطي 138.00 بدل 134.50؛ تصحيح اللقطات المتأثرة مؤرخ
+# ومعلن ويحفظ القيم الأصلية، لا إعادة كتابة صامتة.
+METHODOLOGY_VERSION = "1.1"
 ENDPOINT = "https://www.binance.com/bapi/c2c/v2/friendly/c2c/adv/search"
 TRANS_AMOUNT_SYP = "15000"  # ليرة جديدة
 BEST_N = 10
@@ -53,39 +59,73 @@ ROWS_PER_PAGE = 20
 MAX_PAGES = 5
 TIMEOUT_S = 20
 
-# السعر الرسمي المرجعي: يُحدَّث يدوياً بعد تحقق موثق، لا يُكشط آلياً.
-# آخر تحقق: 2026-12-25، صفحة نشرات مصرف سوريا المركزي أظهرت آخر نشرة
-# بتاريخ 2026-12-23 بمتوسط 134.50، وتحمل شريط «Demonstration copy —
-# this is not the official government website». الرقم نفسه (134/135)
-# منقول أيضاً عن مصدرين ثانويين (روابطهما أدناه) نقلاه عند اعتماده في
-# تشرين الثاني 2026؛ استقلالهما غير مثبت فاتفاقهما ليس تأكيداً مستقلاً،
-# ونقلهما لا يثبت تاريخ نشرة كانون الأول ولا أنها الأحدث، فلا يُنسب
-# الرقم للمصرف وحده دون هذا التنبيه. عند تحديث الرسمي تُحدَّث المصادر
-# الثانوية والمنهجية معه في التعديل نفسه.
-OFFICIAL = {
-    "mid_syp_per_usd": 134.50,
-    "buy_syp_per_usd": 134.00,
-    "sell_syp_per_usd": 135.00,
-    "bulletin_date": "2026-12-23",
-    "source_name": "نشرة مصرف سوريا المركزي (متوسط شراء/مبيع)",
-    "source_url": "https://cb.gov.sy/en/fx/2",
-    "source_warning": (
-        "صفحة المصرف المسحوبة تحمل شريط «نسخة تجريبية — ليست الموقع الحكومي "
-        "الرسمي»؛ الرقم نفسه منقول أيضاً عن مصدرين ثانويين روابطهما أدناه، "
-        "واستقلالهما غير مثبت فاتفاقهما ليس تأكيداً مستقلاً، ويُعرض مع "
-        "تاريخ النشرة وعمرها دائماً لا كسعر يومي مفترض."
-    ),
-    "secondary_sources": [
-        "https://sp-today.com/news/syria-central-bank-raises-official-dollar-rate-134-nov-2026",
-        "https://www.economics360.net/article.php?id=1718",
-    ],
-    "verified_on": "2026-12-25",
-}
-
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(ROOT, "data")
 SERIES_CSV = os.path.join(DATA_DIR, "series.csv")
 LATEST_JSON = os.path.join(DATA_DIR, "latest.json")
+BULLETINS_JSON = os.path.join(DATA_DIR, "official_bulletins.json")
+
+
+# ---------- المقام المؤرخ: جدول النشرات الرسمية ----------
+# لا مقام ثابتاً في الكود بعد اليوم: نشرة 2026-12-27 (وسطي 138.00، شراء
+# 137.50 / مبيع 138.50، ثابتة حتى 2026-12-30 ولا نشرات 24-26 كانون الأول،
+# كما فُحص أرشيف cb.gov.sy في 2027-01-02) جعلت كل علاوة بعدها على مقام
+# 134.50 (نشرة 2026-12-23) مبالغاً فيها. القاعدة من الجذر: مقام كل لقطة
+# هو آخر نشرة بتاريخ اللقطة (تاريخ UTC من طابعها) أو قبله؛ نشرة مستقبلية
+# لا تُستعمل أبداً، وإن لم توجد نشرة سابقة فلا علاوة أصلاً (غياب لا صفر).
+# تاريخ النشرة تاريخ يوم؛ وقت نشرها داخل اليوم غير موثق عندنا، فيُقال ذلك
+# بجانب الرقم ولا يُدّعى أن نشرة اليوم نفسه سبقت ساعة الرصد.
+# تُضاف نشرة إلى الجدول يدوياً بعد تحقق موثق فقط، لا كشط آلياً.
+
+def _validate_bulletin(b):
+    """وسطي النشرة يجب أن يكون (شراء المصرف + مبيع المصرف) / 2 تماماً؛
+    نشرة لا تحقق ذلك تُرفض عند التحميل بدل أن تصير مقاماً صامتاً خاطئاً."""
+    buy, sell, mid = (b["buy_syp_per_usd"], b["sell_syp_per_usd"],
+                      b["mid_syp_per_usd"])
+    if abs(mid - (buy + sell) / 2) > 1e-9:
+        raise ValueError(
+            f"نشرة {b.get('bulletin_date')}: الوسطي {mid} لا يساوي "
+            f"(الشراء {buy} + المبيع {sell}) / 2 = {(buy + sell) / 2}")
+    datetime.strptime(b["bulletin_date"], "%Y-%m-%d")
+    return b
+
+
+def load_bulletins(path=None):
+    """يحمّل جدول النشرات مرتباً بالتاريخ، ويرفض التكرار والوسطي الخاطئ."""
+    with open(path or BULLETINS_JSON, encoding="utf-8") as f:
+        bulletins = json.load(f)["bulletins"]
+    bulletins = sorted((_validate_bulletin(dict(b)) for b in bulletins),
+                       key=lambda b: b["bulletin_date"])
+    dates = [b["bulletin_date"] for b in bulletins]
+    if len(set(dates)) != len(dates):
+        raise ValueError(f"تواريخ نشرات مكررة في الجدول: {dates}")
+    return bulletins
+
+
+OFFICIAL_BULLETINS = load_bulletins()
+
+# توافق خلفي فقط (اختبارات/قراء قدامى): أحدث نشرة في الجدول. ممنوع استعماله
+# مقاماً للقطة؛ المقام يأتي حصراً من official_for_snapshot بتاريخ اللقطة.
+OFFICIAL = OFFICIAL_BULLETINS[-1]
+
+
+def official_for_snapshot(timestamp_utc, bulletins=None):
+    """آخر نشرة بتاريخ اللقطة (UTC) أو قبله، أو None إن لا نشرة سابقة.
+
+    نشرة مستقبلية لا تُستعمل مهما قربت: لقطة 2026-12-26 مقامها نشرة
+    2026-12-23 (134.50) لا نشرة الغد، ولقطة قبل أول نشرة في الجدول
+    لا علاوة لها. يعيد نسخة حتى لا يعدّل مستدعٍ الجدول المشترك."""
+    day = str(timestamp_utc)[:10]
+    datetime.strptime(day, "%Y-%m-%d")  # تاريخ فاسد يفشل بصوت، لا مقاماً خاطئاً
+    eligible = [b for b in (bulletins if bulletins is not None
+                            else OFFICIAL_BULLETINS)
+                if b["bulletin_date"] <= day]
+    if not eligible:
+        return None
+    chosen = dict(eligible[-1])
+    chosen["secondary_sources"] = list(chosen.get("secondary_sources") or [])
+    return chosen
+
 
 SERIES_FIELDS = [
     "timestamp_utc", "status", "methodology_version", "trans_amount_syp",
@@ -100,7 +140,12 @@ SERIES_FIELDS = [
     "user_sell_q1_syp", "user_sell_q3_syp", "user_sell_best_syp",
     "user_sell_premium_pct", "user_sell_rejected_unit",
     "user_sell_page_cap_reached",
-    "spread_pct_of_sell_median", "error",
+    "spread_pct_of_sell_median",
+    # تصحيح مقام مؤرخ معلن: القيم الأصلية قبل التصحيح تبقى في الصف نفسه،
+    # فارغة في الصفوف التي لم تُصحح فلا يُدّعى تصحيح لم يحدث
+    "user_buy_premium_pct_original", "user_sell_premium_pct_original",
+    "premium_correction_date", "premium_correction_note",
+    "error",
 ]
 
 
@@ -220,8 +265,10 @@ def summarize_side(prices_raw, payment_counts, direction, official_mid,
         "min_filtered_syp": accepted[0] if accepted else None,
         "max_filtered_syp": accepted[-1] if accepted else None,
         "best_price_syp_labelled": (accepted[0] if direction == "user_buy" else accepted[-1]) if accepted else None,
-        "premium_pct": round_half_up(premium_pct(med_best, official_mid), 4) if (med_best is not None and headline_ok) else None,
-        "premium_median_all_pct": round_half_up(premium_pct(med_all, official_mid), 4) if med_all is not None else None,
+        # لا نشرة سابقة لتاريخ اللقطة (official_mid=None) = لا علاوة:
+        # غياب صريح None، لا صفر ولا مقام مستقبلي مستعار
+        "premium_pct": round_half_up(premium_pct(med_best, official_mid), 4) if (med_best is not None and headline_ok and official_mid) else None,
+        "premium_median_all_pct": round_half_up(premium_pct(med_all, official_mid), 4) if (med_all is not None and official_mid) else None,
         "payment_method_offer_counts": dict(counts.most_common()),
         "payment_method_median_syp": method_medians,
         "filtered_prices_syp_sorted": accepted,
@@ -242,7 +289,8 @@ def build_gap_snapshot(timestamp_utc, error):
         "asset": "USDT",
         "fiat": "SYP (تُعامل كليرة جديدة استنتاجاً من مستوى السعر)",
         "trans_amount_syp": int(TRANS_AMOUNT_SYP),
-        "official": OFFICIAL,
+        # مقام بتاريخ اللقطة حتى في الفجوة، أو None إن لا نشرة سابقة
+        "official": official_for_snapshot(timestamp_utc),
         "user_buy": None,
         "user_sell": None,
         "spread_pct_of_sell_median": None,
@@ -333,7 +381,10 @@ def fetch_snapshot(now=None):
          sell_rows, sell_cap) = fetch_side("SELL")
     except Exception as exc:  # فشل صريح، لا رقم مخترع
         return build_gap_snapshot(ts, f"{type(exc).__name__}: {exc}")
-    official_mid = OFFICIAL["mid_syp_per_usd"]
+    # المقام من تاريخ اللقطة لا من أحدث نشرة معروفة اليوم: آخر نشرة
+    # بتاريخ الرصد (UTC) أو قبله، وإن لا نشرة سابقة فلا علاوة
+    official = official_for_snapshot(ts)
+    official_mid = official["mid_syp_per_usd"] if official else None
     user_buy = summarize_side(buy_prices, buy_methods, "user_buy", official_mid,
                               offer_rows=buy_rows)
     user_sell = summarize_side(sell_prices, sell_methods, "user_sell", official_mid,
@@ -363,7 +414,10 @@ def fetch_snapshot(now=None):
         "fiat": "SYP (تُعامل كليرة جديدة استنتاجاً من مستوى السعر)",
         "trans_amount_syp": int(TRANS_AMOUNT_SYP),
         "endpoint": ENDPOINT,
-        "official": OFFICIAL,
+        "official": official,
+        "official_status": ("last_bulletin_on_or_before_snapshot_date"
+                            if official else
+                            "no_bulletin_on_or_before_snapshot_date_no_premium"),
         "user_buy": user_buy,
         "user_sell": user_sell,
         # الفارق من الوسيطين غير المقرَّبين، كالعلاوة تماماً
@@ -374,6 +428,90 @@ def fetch_snapshot(now=None):
         ),
         "error": None,
     }
+
+
+# ---------- تصحيح مقام مؤرخ معلن (لا إعادة كتابة صامتة) ----------
+
+def _side_premiums_from_stored(side, direction, official_mid):
+    """علاوتا جهة من محفوظها: من قائمة الأسعار المفلترة إن وجدت (وسيط غير
+    مقرَّب، إعادة حساب حرفية)، وإلا من الوسيطين المقرَّبين المحفوظين مع
+    تسمية الأساس صراحة، لأن الخام قبل الفلتر غير محفوظ أصلاً."""
+    prices = side.get("filtered_prices_syp_sorted") or []
+    if prices:
+        med_best = median(best_prices(sorted(prices), direction))
+        med_all = median(sorted(prices))
+        basis = "filtered_prices_syp_sorted"
+    else:
+        med_best = side.get("median_best10_syp")
+        med_all = side.get("median_all_filtered_syp")
+        basis = "stored_rounded_medians_raw_prices_not_stored"
+    headline_ok = side.get("confidence") != "insufficient" and med_best is not None
+    return {
+        "premium_pct": (round_half_up(premium_pct(med_best, official_mid), 4)
+                        if headline_ok and official_mid else None),
+        "premium_median_all_pct": (
+            round_half_up(premium_pct(med_all, official_mid), 4)
+            if med_all is not None and official_mid else None),
+    }, basis
+
+
+def correct_snapshot_denominator(snap, correction_date="2027-01-02",
+                                 bulletins=None):
+    """يصحح مقام لقطة محفوظة بقاعدة آخر نشرة ≤ تاريخها، بتصحيح مؤرخ معلن.
+
+    يعيد (اللقطة، هل تغيّرت). إن كان مقامها صحيحاً أصلاً لا يلمسها، فإعادة
+    التشغيل لا تكرر التصحيح ولا تطمس الأصل. عند التصحيح تُحفظ النشرة
+    الأصلية والعلاوات الأصلية داخل snap["correction"]، وتُعاد العلاوات من
+    الأسعار المفلترة المحفوظة إن وجدت وإلا من الوسيطين المقرَّبين موسوماً.
+    لقطة لا نشرة سابقة لتاريخها تصير بلا علاوة، والأصلية محفوظة في التصحيح."""
+    import copy
+    snap = copy.deepcopy(snap)
+    correct = official_for_snapshot(snap["timestamp_utc"], bulletins)
+    stored = snap.get("official")
+    same = (stored is None and correct is None) or (
+        stored and correct
+        and stored.get("bulletin_date") == correct["bulletin_date"]
+        and stored.get("mid_syp_per_usd") == correct["mid_syp_per_usd"])
+    if same:
+        return snap, False
+    official_mid = correct["mid_syp_per_usd"] if correct else None
+    original_premiums, bases = {}, {}
+    for key in ("user_buy", "user_sell"):
+        side = snap.get(key)
+        if not side:
+            continue
+        original_premiums[key] = {
+            "premium_pct": side.get("premium_pct"),
+            "premium_median_all_pct": side.get("premium_median_all_pct"),
+        }
+        recomputed, bases[key] = _side_premiums_from_stored(
+            side, key, official_mid)
+        side.update(recomputed)
+    basis = ("filtered_prices_syp_sorted"
+             if bases and all(b == "filtered_prices_syp_sorted"
+                              for b in bases.values())
+             else "stored_rounded_medians_raw_prices_not_stored")
+    snap["correction"] = {
+        "correction_date": correction_date,
+        "reason": ("المقام الأصلي لم يكن آخر نشرة بتاريخ اللقطة أو قبله؛ "
+                   "أُعيد الحساب بقاعدة المقام المؤرخ (منهجية 1.1)"),
+        "original_official": stored,
+        "corrected_official": correct,
+        "original_premiums": original_premiums,
+        "recomputation_basis": basis,
+        "series_note": (
+            f"denominator_correction_{correction_date}: "
+            f"bulletin {(stored or {}).get('bulletin_date')} "
+            f"mid {(stored or {}).get('mid_syp_per_usd')} -> "
+            f"bulletin {(correct or {}).get('bulletin_date')} "
+            f"mid {(correct or {}).get('mid_syp_per_usd')}; "
+            f"basis={basis}; original premiums preserved"),
+    }
+    snap["official"] = correct
+    snap["official_status"] = ("last_bulletin_on_or_before_snapshot_date"
+                               if correct else
+                               "no_bulletin_on_or_before_snapshot_date_no_premium")
+    return snap, True
 
 
 # ---------- الحفظ ----------
@@ -401,14 +539,27 @@ def series_row(snap):
                 "" if s.get("page_cap_reached") is None
                 else "1" if s["page_cap_reached"] else "0"),
         }
+    official = snap.get("official")
+    correction = snap.get("correction") or {}
+    originals = correction.get("original_premiums") or {}
     row = {
         "timestamp_utc": snap["timestamp_utc"],
         "status": snap["status"],
         "methodology_version": snap["methodology_version"],
         "trans_amount_syp": snap["trans_amount_syp"],
-        "official_mid_syp": snap["official"]["mid_syp_per_usd"],
-        "official_bulletin_date": snap["official"]["bulletin_date"],
+        # قيمة المقام وتاريخ نشرته بجانب العلاوة في كل صف؛ فارغان إن
+        # لا نشرة سابقة، فغياب العلاوة مفسَّر لا صفراً متنكراً
+        "official_mid_syp": official["mid_syp_per_usd"] if official else "",
+        "official_bulletin_date": official["bulletin_date"] if official else "",
         "spread_pct_of_sell_median": snap["spread_pct_of_sell_median"] if snap["spread_pct_of_sell_median"] is not None else "",
+        "user_buy_premium_pct_original": (
+            originals.get("user_buy", {}).get("premium_pct")
+            if originals.get("user_buy", {}).get("premium_pct") is not None else ""),
+        "user_sell_premium_pct_original": (
+            originals.get("user_sell", {}).get("premium_pct")
+            if originals.get("user_sell", {}).get("premium_pct") is not None else ""),
+        "premium_correction_date": correction.get("correction_date") or "",
+        "premium_correction_note": correction.get("series_note") or "",
         "error": snap.get("error") or "",
     }
     row.update(side("user_buy", snap.get("user_buy")))
